@@ -235,6 +235,34 @@ export async function actualizarColor(_previo: Estado, datos: FormData): Promise
 
 // ---------------------------------------------------------------- categorías
 
+export async function crearGrupoMenu(_previo: Estado, datos: FormData): Promise<Estado> {
+  return conValidacion(async () => {
+    const { supabase, negocioId } = await requerirNegocio(datos);
+    const nombre = leerTexto(datos, "nombre", "El nombre", 120, { requerido: true });
+    const ids = datos.getAll("producto").filter((v): v is string => typeof v === "string");
+    if (ids.length < 2 || ids.length > 20) throw new ErrorValidacion("Selecciona entre 2 y 20 productos.");
+    const opciones = ids.map((id) => {
+      const campo = new FormData(); campo.set("id", id);
+      return { id: leerId(campo, "id"), etiqueta: leerTexto(datos, `etiqueta-${id}`, "El nombre de cada opción", 60, { requerido: true }) };
+    });
+    const { error } = await supabase.rpc("crear_grupo_menu", { p_negocio: negocioId, p_nombre: nombre, p_opciones: opciones });
+    if (error) throw new ErrorValidacion(error.code === "22023" ? error.message : "No se pudo crear el grupo. Revisa los productos e inténtalo de nuevo.");
+    publicar();
+    return { ok: "Grupo creado. Los productos se muestran como opciones de un solo plato." };
+  });
+}
+
+export async function eliminarGrupoMenu(_previo: Estado, datos: FormData): Promise<Estado> {
+  return conValidacion(async () => {
+    const { supabase, negocioId } = await requerirNegocio(datos);
+    const id = leerId(datos, "grupo");
+    const { error } = await supabase.rpc("eliminar_grupo_menu", { p_negocio: negocioId, p_grupo: id });
+    if (error) throw new ErrorValidacion("No se pudo separar el grupo.");
+    publicar();
+    return { ok: "Grupo separado. Los productos vuelven a mostrarse por separado." };
+  });
+}
+
 export async function crearCategoria(_previo: Estado, datos: FormData): Promise<Estado> {
   return conValidacion(async () => {
     const { supabase, negocioId } = await requerirNegocio(datos);

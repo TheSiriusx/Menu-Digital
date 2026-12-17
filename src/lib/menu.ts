@@ -32,9 +32,9 @@ export const getMenuBySlug = cache(async (slug: string): Promise<Menu | null> =>
 
   const tasa_bs = Number(negocio.tasa_bs);
   const base: Negocio = { ...negocio, tasa_bs };
-  if (!negocio.activo) return { negocio: base, soloRetiro: false, horario: null, categorias: [], sinCategoria: [] };
+  if (!negocio.activo) return { negocio: base, grupos: [], soloRetiro: false, delivery: { modo: "cotizado", tarifa: null, condiciones: "" }, horario: null, categorias: [], sinCategoria: [] };
 
-  const [cats, prods, entrega] = await Promise.all([
+  const [cats, prods, entrega, grupos] = await Promise.all([
     supabase
       .from("categorias")
       .select(COLUMNAS_CATEGORIA)
@@ -50,21 +50,25 @@ export const getMenuBySlug = cache(async (slug: string): Promise<Menu | null> =>
     // Solo estas columnas de la configuración del asistente son públicas (0012).
     supabase
       .from("agente_config")
-      .select("delivery_modo, horario")
+      .select("delivery_modo, delivery_tarifa_usd, delivery_texto, horario")
       .eq("negocio_id", negocio.id)
-      .maybeSingle<{ delivery_modo: string; horario: Horario }>(),
+      .maybeSingle<{ delivery_modo: "retiro" | "cotizado" | "tarifa"; delivery_tarifa_usd: number | null; delivery_texto: string; horario: Horario }>(),
+    supabase.from("menu_grupos").select("id,nombre,opciones:menu_grupo_opciones(producto_id,etiqueta)").eq("negocio_id", negocio.id),
   ]);
 
   if (cats.error) throw new Error(`No se pudieron leer las categorías: ${cats.error.message}`);
   if (prods.error) throw new Error(`No se pudieron leer los productos: ${prods.error.message}`);
+  if (grupos.error) throw new Error(`No se pudieron leer las variantes: ${grupos.error.message}`);
 
   const productos = prods.data.map((p) => ({ ...p, precio_usd: Number(p.precio_usd) }));
   const idsCategorias = new Set(cats.data.map((c) => c.id));
 
   return {
     negocio: base,
+    grupos: grupos.data ?? [],
     // Si no se pudo leer, se ofrece domicilio (como siempre): el agente igual valida al recibir el pedido.
     soloRetiro: entrega.data?.delivery_modo === "retiro",
+    delivery: { modo: entrega.data?.delivery_modo ?? "cotizado", tarifa: entrega.data?.delivery_tarifa_usd == null ? null : Number(entrega.data.delivery_tarifa_usd), condiciones: entrega.data?.delivery_texto ?? "" },
     horario: entrega.data?.horario ?? null,
     categorias: cats.data.map((c) => ({
       ...c,

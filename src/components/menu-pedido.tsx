@@ -14,22 +14,28 @@ import {
 } from "@/lib/pedido";
 import { formatBs, formatUsd, usdToBs } from "@/lib/precios";
 import { useCarrito } from "@/lib/use-carrito";
-import type { CategoriaConProductos, Producto } from "@/types/menu";
+import type { CategoriaConProductos, GrupoMenu, Menu, Producto } from "@/types/menu";
 
 type Props = {
   negocio: { slug: string; nombre: string; telefono_whatsapp: string | null; tasa_bs: number };
   categorias: CategoriaConProductos[];
+  grupos: GrupoMenu[];
   sinCategoria: Producto[];
   soloRetiro?: boolean;
+  delivery: Menu["delivery"];
   pie?: ReactNode; // va al final de la lista, por encima de la barra del pedido
 };
 
 const campo =
   "mt-1.5 w-full rounded-[10px] border border-borde bg-background px-3.5 py-2.5 text-base font-normal outline-offset-0 focus-visible:border-(--acento) focus-visible:outline-2";
 
-export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = false, pie }: Props) {
-  const { carrito, cambiar, vaciar } = useCarrito(negocio.slug);
+export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloRetiro = false, delivery, pie }: Props) {
+  const { carrito, cambiar } = useCarrito(negocio.slug);
   const dialogo = useRef<HTMLDialogElement>(null);
+  const ficha = useRef<HTMLDialogElement>(null);
+  const [grupoActivo, setGrupoActivo] = useState<GrupoMenu | null>(null);
+  const [opcion, setOpcion] = useState("");
+  const [cantidadOpcion, setCantidadOpcion] = useState(1);
   const [datos, setDatos] = useState<DatosPedido>({
     nombre: "",
     entrega: "retiro",
@@ -40,8 +46,15 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
 
   const categoriasConProductos = categorias.filter((c) => c.productos.length > 0);
   const todos = [...categoriasConProductos.flatMap((c) => c.productos), ...sinCategoria];
+  const porId = new Map(todos.map((p) => [p.id, p]));
+  // Solo agrupar relaciones explícitas completas dentro de una misma categoría visible.
+  const gruposValidos = grupos.filter((g) => g.opciones.length >= 2 && g.opciones.every((o) => porId.has(o.producto_id)) && new Set(g.opciones.map((o) => porId.get(o.producto_id)?.categoria_id)).size === 1);
+  const grupoPorProducto = new Map(gruposValidos.flatMap((g) => g.opciones.map((o) => [o.producto_id, g] as const)));
+  const nombres = Object.fromEntries(gruposValidos.flatMap((g) => g.opciones.map((o) => [o.producto_id, `${g.nombre} · ${o.etiqueta}`])));
   const lineas = lineasDelCarrito(carrito, todos);
   const total = totalUsd(lineas);
+  const envio = datos.entrega === "domicilio" && delivery.modo === "tarifa" ? delivery.tarifa : null;
+  const totalConEnvio = total + (envio ?? 0);
   const tasa = negocio.tasa_bs;
   const puedePedir = normalizarTelefono(negocio.telefono_whatsapp) !== null;
 
@@ -71,7 +84,7 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
     ]);
     setEnviando(false);
 
-    const url = urlWhatsApp(negocio.telefono_whatsapp, construirMensaje(negocio, lineas, datos, codigo));
+    const url = urlWhatsApp(negocio.telefono_whatsapp, construirMensaje(negocio, lineas, datos, codigo, delivery, nombres));
     if (!url) {
       ventana?.close();
       return;
@@ -83,13 +96,22 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
       window.location.href = url; // el navegador bloqueó la ventana nueva
     }
 
-    vaciar();
     dialogo.current?.close();
   }
 
   const lista = (productos: Producto[]) => (
     <ul className="space-y-2.5">
-      {productos.map((p) => (
+      {productos.map((p) => {
+        const grupo = grupoPorProducto.get(p.id);
+        if (grupo) {
+          const miembros = productos.filter((x) => grupo.opciones.some((o) => o.producto_id === x.id));
+          if (miembros[0]?.id !== p.id) return null;
+          const disponibles = miembros.filter((x) => x.disponible);
+          const base = disponibles[0] ?? p;
+          const tarjeta = { ...base, nombre: grupo.nombre, descripcion: null, disponible: disponibles.length > 0, precio_usd: disponibles.length ? Math.min(...disponibles.map((x) => x.precio_usd)) : base.precio_usd, foto_url: miembros.find((x) => x.foto_url)?.foto_url ?? null };
+          return <ProductoCard key={grupo.id} producto={tarjeta} tasaBs={tasa} cantidad={0} desde onCambiar={() => { setGrupoActivo(grupo); setOpcion(""); setCantidadOpcion(1); ficha.current?.showModal(); }} />;
+        }
+        return (
         <ProductoCard
           key={p.id}
           producto={p}
@@ -97,7 +119,8 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
           cantidad={carrito[p.id] ?? 0}
           onCambiar={(delta) => cambiar(p.id, delta)}
         />
-      ))}
+        );
+      })}
     </ul>
   );
   const articulos = cantidadTotal(lineas);
@@ -114,7 +137,7 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
           </section>
         ))}
 
-        {sinCategoria.length > 0 && <section className="pt-6">{lista(sinCategoria)}</section>}
+        {sinCategoria.length > 0 && <section id="cat-otros" className="scroll-mt-16 pt-6"><h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-muted">Otros</h2>{lista(sinCategoria)}</section>}
         {pie}
       </main>
 
@@ -125,16 +148,24 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
             onClick={abrirPedido}
             className="flex w-full items-center justify-between rounded-[14px] bg-(--acento) px-4.5 py-3.5 text-(--sobre-acento)"
           >
-            <span className="text-sm font-medium">
-              {articulos} {articulos === 1 ? "artículo" : "artículos"}
-            </span>
+            <span className="text-sm font-medium">Ver pedido · {articulos}</span>
             <span className="flex items-center gap-2 text-[15px] font-semibold tabular-nums">
-              Ver mi pedido · {formatUsd(total)}
+              {formatUsd(total)}
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
             </span>
           </button>
         </div>
       )}
+
+      <dialog ref={ficha} aria-label="Elegir tamaño" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-card p-5 text-foreground backdrop:bg-black/40">
+        <h2 className="font-display text-xl font-semibold">{grupoActivo?.nombre}</h2>
+        <p className="mt-1 text-sm text-muted">Elige una opción</p>
+        <fieldset className="mt-4 space-y-2"><legend className="sr-only">Tamaño</legend>
+          {grupoActivo?.opciones.map((o) => { const p = porId.get(o.producto_id); if (!p) return null; return <label key={p.id} className={`flex items-center justify-between gap-3 rounded-xl border border-borde p-3 ${!p.disponible ? "opacity-50" : "cursor-pointer"}`}><span className="flex items-center gap-2"><input type="radio" name="variante" value={p.id} checked={opcion === p.id} disabled={!p.disponible} onChange={() => setOpcion(p.id)} />{o.etiqueta}{!p.disponible && " · Agotado"}</span><span>{formatUsd(p.precio_usd)}</span></label>; })}
+        </fieldset>
+        <div className="mt-4 flex items-center justify-between gap-3"><Cantidad nombre={grupoActivo?.nombre ?? "producto"} cantidad={cantidadOpcion} onCambiar={(d) => setCantidadOpcion((n) => Math.max(1, Math.min(99, n + d)))} /><button type="button" disabled={!opcion} onClick={() => { cambiar(opcion, cantidadOpcion); ficha.current?.close(); }} className="rounded-xl bg-(--acento) px-4 py-3 font-semibold text-(--sobre-acento) disabled:opacity-50">Agregar al pedido</button></div>
+        <button type="button" onClick={() => ficha.current?.close()} className="mt-3 text-sm underline">Cancelar</button>
+      </dialog>
 
       <dialog
         ref={dialogo}
@@ -161,7 +192,7 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
                 <li key={l.producto.id} className="flex items-center gap-3 rounded-[14px] border border-borde bg-card p-3">
                   <Miniatura producto={l.producto} tam="h-[52px] w-[52px]" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14.5px] font-semibold">{l.producto.nombre}</p>
+                    <p className="truncate text-[14.5px] font-semibold">{nombres[l.producto.id] ?? l.producto.nombre}</p>
                     <p className="mt-0.5 text-[12.5px] text-muted tabular-nums">
                       {l.cantidad} × {formatUsd(l.producto.precio_usd)}
                     </p>
@@ -185,14 +216,16 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
                   <span className="tabular-nums">{formatBs(tasa)} / $</span>
                 </div>
               )}
+              {datos.entrega === "domicilio" && <div className="flex justify-between gap-3 py-1 text-[13.5px] text-muted"><span>Delivery</span><span className="text-right">{envio !== null ? formatUsd(envio) : "Por confirmar según tu dirección"}</span></div>}
               <div className="my-2.5 h-px bg-borde" />
               <div className="flex items-baseline justify-between">
                 <span className="text-[15px] font-semibold">Total</span>
                 <span className="text-right">
-                  <span className="block font-display text-[22px] font-semibold text-(--acento-texto) tabular-nums">{formatUsd(total)}</span>
-                  {tasa > 0 && <span className="block text-xs text-muted tabular-nums">{formatBs(usdToBs(total, tasa))}</span>}
+                  <span className="block font-display text-[22px] font-semibold text-(--acento-texto) tabular-nums">{formatUsd(totalConEnvio)}</span>
+                  {tasa > 0 && <span className="block text-xs text-muted tabular-nums">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}
                 </span>
               </div>
+              {datos.entrega === "domicilio" && envio === null && <p className="mt-2 text-xs text-muted">El total no incluye el costo de delivery, que confirmará el local.</p>}
             </div>
 
             <div className="space-y-4 rounded-[14px] border border-borde bg-card p-4">
@@ -235,6 +268,7 @@ export function MenuPedido({ negocio, categorias, sinCategoria, soloRetiro = fal
                   ))}
                 </div>
               </fieldset>
+              {datos.entrega === "domicilio" && delivery.condiciones && <p className="text-xs text-muted">{delivery.condiciones}</p>}
 
               {datos.entrega === "domicilio" && (
                 <label className="block text-[13px] font-semibold">

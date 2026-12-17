@@ -72,19 +72,24 @@ export function construirMensaje(
   lineas: Linea[],
   datos: DatosPedido,
   codigo: string | null = null,
+  delivery?: { modo: "retiro" | "cotizado" | "tarifa"; tarifa: number | null; condiciones: string },
+  nombres?: Record<string, string>,
 ): string {
   const tasa = negocio.tasa_bs;
   const conBs = (usd: number) => (tasa > 0 ? ` (${formatBs(usdToBs(usd, tasa))})` : "");
   const total = totalUsd(lineas);
+  const envio = datos.entrega === "domicilio" && delivery?.modo === "tarifa" ? delivery.tarifa : null;
 
   const partes = [
     `Hola *${negocio.nombre}*, quiero hacer un pedido:`,
     "",
     ...lineas.map(
-      (l) => `${l.cantidad} x ${l.producto.nombre} — ${formatUsd(l.subtotalUsd)}${conBs(l.subtotalUsd)}`,
+      (l) => `${l.cantidad} x ${nombres?.[l.producto.id] ?? l.producto.nombre} — ${formatUsd(l.subtotalUsd)}${conBs(l.subtotalUsd)}`,
     ),
     "",
+    ...(envio !== null ? [`Delivery: ${formatUsd(envio)}${conBs(envio)} (aparte del total de productos)`] : datos.entrega === "domicilio" ? ["Delivery: costo por confirmar según la dirección"] : []),
     `*Total: ${formatUsd(total)}${conBs(total)}*`,
+    ...(envio !== null ? [`Total con delivery: ${formatUsd(total + envio)}${conBs(total + envio)}`] : []),
   ];
   if (tasa > 0) partes.push(`Tasa del día: ${formatBs(tasa)} por $1`);
 

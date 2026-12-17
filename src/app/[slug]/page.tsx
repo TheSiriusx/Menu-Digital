@@ -117,8 +117,8 @@ export default async function MenuPage({ params }: Props) {
         )}
       </header>
 
-      {categoriasConProductos.length > 1 && (
-        <TabsCategorias categorias={categoriasConProductos.map((c) => ({ id: c.id, nombre: c.nombre }))} />
+      {categoriasConProductos.length + (sinCategoria.length > 0 ? 1 : 0) > 1 && (
+        <TabsCategorias categorias={[...categoriasConProductos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(sinCategoria.length ? [{ id: "otros", nombre: "Otros" }] : [])]} />
       )}
 
       <MenuPedido
@@ -129,8 +129,10 @@ export default async function MenuPage({ params }: Props) {
           tasa_bs: negocio.tasa_bs,
         }}
         categorias={categorias}
+        grupos={menu.grupos}
         sinCategoria={sinCategoria}
         soloRetiro={menu.soloRetiro}
+        delivery={menu.delivery}
         pie={<PieMarca />}
       />
     </div>

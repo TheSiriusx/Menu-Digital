@@ -33,10 +33,14 @@ export type Categoria = {
 
 export type CategoriaConProductos = Categoria & { productos: Producto[] };
 
+export type GrupoMenu = { id: string; nombre: string; opciones: { producto_id: string; etiqueta: string }[] };
+
 export type Menu = {
   negocio: Negocio;
+  grupos: GrupoMenu[];
   // El local no hace delivery: el pedido solo ofrece «Retiro en el local».
   soloRetiro: boolean;
+  delivery: { modo: "retiro" | "cotizado" | "tarifa"; tarifa: number | null; condiciones: string };
   // Horario semanal del asistente (null si no se pudo leer): para «Abierto hasta las 7:00 pm».
   horario: import("@/lib/asistente").Horario | null;
   categorias: CategoriaConProductos[];

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 export function TabsCategorias({ categorias }: { categorias: { id: string; nombre: string }[] }) {
   const [activa, setActiva] = useState(categorias[0]?.id ?? "");
   const botones = useRef(new Map<string, HTMLAnchorElement>());
+  const barra = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const secciones = categorias
@@ -24,11 +25,14 @@ export function TabsCategorias({ categorias }: { categorias: { id: string; nombr
   }, [categorias]);
 
   useEffect(() => {
-    botones.current.get(activa)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    const boton = botones.current.get(activa);
+    const nav = barra.current;
+    if (boton && nav) nav.scrollTo({ left: nav.scrollLeft + boton.getBoundingClientRect().left - nav.getBoundingClientRect().left - nav.offsetWidth / 2 + boton.offsetWidth / 2, behavior: "smooth" });
   }, [activa]);
 
   return (
     <nav
+      ref={barra}
       aria-label="Categorías"
       className="sticky top-0 z-10 flex gap-2 overflow-x-auto bg-background/95 px-5 py-3 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >

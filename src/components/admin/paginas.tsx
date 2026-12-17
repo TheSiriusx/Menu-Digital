@@ -5,6 +5,8 @@ import { VistaConfiguracion, VistaMenu } from "@/components/admin/vistas";
 import type { Contexto } from "@/components/admin/panel-base";
 import type { Panel } from "@/lib/admin";
 import { hoyCaracas } from "@/lib/fechas";
+import { crearClienteServidor } from "@/lib/supabase/server";
+import type { GrupoMenu } from "@/types/menu";
 import { cargarAsistente, cargarClientes, cargarDashboard, cargarPedidos, leerFiltrosDashboard, leerFiltrosPedidos } from "@/lib/panel-datos";
 
 // Las cinco pantallas con sus datos. Las rutas del dueño (/admin/*) y las del super admin
@@ -18,8 +20,11 @@ export async function PaginaDashboard({ panel, contexto, params }: Props & { par
   return <VistaDashboard panel={panel} datos={datos} contexto={contexto} />;
 }
 
-export function PaginaMenu({ panel, contexto }: Props) {
-  return <VistaMenu panel={panel} contexto={contexto} />;
+export async function PaginaMenu({ panel, contexto }: Props) {
+  const supabase = await crearClienteServidor();
+  const grupos = await supabase.from("menu_grupos").select("id,nombre,opciones:menu_grupo_opciones(producto_id,etiqueta)").eq("negocio_id", panel.negocio.id);
+  if (grupos.error) throw new Error(`No se pudieron leer las variantes: ${grupos.error.message}`);
+  return <VistaMenu panel={panel} contexto={contexto} grupos={(grupos.data ?? []) as GrupoMenu[]} />;
 }
 
 export async function PaginaPedidos({ panel, contexto, params }: Props & { params: Params }) {

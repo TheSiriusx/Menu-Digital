@@ -65,22 +65,24 @@ export function ProductoCard({
   tasaBs,
   cantidad,
   onCambiar,
+  desde = false,
 }: {
   producto: Producto;
   tasaBs: number;
   cantidad: number;
   onCambiar: (delta: number) => void;
+  desde?: boolean;
 }) {
   const agotado = !producto.disponible;
 
   return (
     <li className={`flex items-center gap-3 rounded-2xl border border-borde bg-card p-3 ${agotado ? "opacity-55" : ""}`}>
-      <Miniatura producto={producto} tam="h-[68px] w-[68px]" apagada={agotado} />
+      {producto.foto_url && <Miniatura producto={producto} tam="h-[68px] w-[68px]" apagada={agotado} />}
       <div className="min-w-0 flex-1">
         <h3 className="text-[15px] font-semibold leading-snug">{producto.nombre}</h3>
         {producto.descripcion && <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted">{producto.descripcion}</p>}
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
-          <span className="text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{formatUsd(producto.precio_usd)}</span>
+          <span className="text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{desde ? "Desde " : ""}{formatUsd(producto.precio_usd)}</span>
           {tasaBs > 0 && <span className="text-xs text-muted tabular-nums">{formatBs(usdToBs(producto.precio_usd, tasaBs))}</span>}
         </p>
       </div>

@@ -25,6 +25,11 @@ const id1 = "a1b2c3d4-1111-4222-8333-444455556666", id2 = "e5f6a7b8-1111-4222-83
 const prod = (id, nombre, precio) => ({ id, nombre, precio_usd: precio, disponible: true, categoria_id: null, descripcion: null, foto_url: null, orden: 0 });
 const lineas = [{ producto: prod(id1, "Pan canilla", 0.5), cantidad: 2, subtotalUsd: 1 }, { producto: prod(id2, "Torta", 18), cantidad: 1, subtotalUsd: 18 }];
 const negocio = { nombre: "Panadería Nueva Victoria", slug: "nueva-victoria", tasa_bs: 52.35 };
+const datosDelivery = { nombre: "Ana", entrega: "domicilio", direccion: "Calle 1", notas: "" };
+const conTarifa = P.construirMensaje(negocio, lineas, datosDelivery, null, { modo: "tarifa", tarifa: 2.5, condiciones: "" }, { [id1]: "Taco · Medio" });
+ok(conTarifa.includes("2 x Taco · Medio") && conTarifa.includes("Delivery: $2,50") && conTarifa.includes("Total con delivery: $21,50"), "delivery fijo y variante se detallan con sus importes reales");
+const cotizado = P.construirMensaje(negocio, lineas, datosDelivery, null, { modo: "cotizado", tarifa: null, condiciones: "" });
+ok(cotizado.includes("costo por confirmar") && !cotizado.includes("Total con delivery"), "delivery cotizado no inventa costo");
 
 console.log("--- el mensaje que arma la web ---");
 const msg = P.construirMensaje(negocio, lineas, { nombre: "Juan Pérez", entrega: "retiro", direccion: "", notas: "" });

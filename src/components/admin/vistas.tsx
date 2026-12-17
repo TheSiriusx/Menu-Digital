@@ -7,6 +7,8 @@ import {
   cambiarClave,
   crearCategoria,
   crearProducto,
+  crearGrupoMenu,
+  eliminarGrupoMenu,
   moverCategoria,
   quitarLogo,
   renombrarCategoria,
@@ -30,6 +32,7 @@ import type { ConfigAsistente } from "@/lib/asistente";
 import type { Panel } from "@/lib/admin";
 import { ACENTO_POR_DEFECTO } from "@/lib/color";
 import type { ProductoPanel } from "@/types/panel";
+import type { GrupoMenu } from "@/types/menu";
 
 // ---------------------------------------------------------------- editar menú
 
@@ -61,10 +64,10 @@ function FlechaCategoria({
   );
 }
 
-export function VistaMenu({ panel, contexto }: { panel: Panel; contexto: Contexto }) {
+export function VistaMenu({ panel, contexto, grupos }: { panel: Panel; contexto: Contexto; grupos: GrupoMenu[] }) {
   const { negocio, categorias, productos } = panel;
 
-  const grupos: { clave: string; titulo: string; oculta: boolean; productos: ProductoPanel[] }[] = [
+  const gruposCategorias: { clave: string; titulo: string; oculta: boolean; productos: ProductoPanel[] }[] = [
     ...categorias.map((c) => ({
       clave: c.id,
       titulo: c.nombre,
@@ -121,8 +124,8 @@ export function VistaMenu({ panel, contexto }: { panel: Panel; contexto: Context
 
             <section aria-labelledby="lista" className="space-y-4">
               <h2 id="lista" className="text-lg font-semibold">Productos</h2>
-              {grupos.length === 0 && <EstadoVacio forma="sonrisa" texto="Todavía no hay productos." />}
-              {grupos.map((g) => (
+              {gruposCategorias.length === 0 && <EstadoVacio forma="sonrisa" texto="Todavía no hay productos." />}
+              {gruposCategorias.map((g) => (
                 <details key={g.clave} open className="group overflow-hidden rounded-2xl border border-line bg-surface-200">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
                     <h3 className="text-[14.5px] font-semibold">
@@ -150,6 +153,20 @@ export function VistaMenu({ panel, contexto }: { panel: Panel; contexto: Context
           </div>
 
           <aside className="space-y-6" aria-label="Categorías">
+            <section className={tarjeta}>
+              <h2 className="text-lg font-semibold">Tamaños y variantes</h2>
+              <p className="mt-1 text-sm text-ink-muted">Agrupa productos de la misma categoría. Cada opción conserva su precio y producto.</p>
+              {grupos.map((g) => <div key={g.id} className="mt-3 rounded-xl bg-surface-100 p-3"><p className="font-semibold">{g.nombre}</p><p className="text-xs text-ink-muted">{g.opciones.map((o) => o.etiqueta).join(" · ")}</p><FormAccion accion={eliminarGrupoMenu} className="mt-2"><CampoNegocio id={negocio.id} /><input type="hidden" name="grupo" value={g.id} /><Boton variante="suave" tamano="compacto">Separar productos</Boton></FormAccion></div>)}
+              <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold text-brand-text">Crear grupo de variantes</summary>
+                <FormAccion accion={crearGrupoMenu} conservar className="mt-3 space-y-3">
+                  <CampoNegocio id={negocio.id} />
+                  <label className="block text-sm">Nombre del plato<input name="nombre" required maxLength={120} className={`${estiloCampo} mt-1`} /></label>
+                  <p className="text-xs text-ink-muted">Selecciona al menos dos productos de la misma categoría y escribe el tamaño de cada uno.</p>
+                  <div className="max-h-80 space-y-2 overflow-y-auto">{productos.filter((p) => !grupos.some((g) => g.opciones.some((o) => o.producto_id === p.id))).map((p) => <div key={p.id} className="rounded-lg bg-surface-100 p-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="producto" value={p.id} />{p.nombre}</label><input name={`etiqueta-${p.id}`} maxLength={60} aria-label={`Tamaño de ${p.nombre}`} placeholder="Ej. Medio" className={`${estiloCampo} mt-1`} /></div>)}</div>
+                  <Boton>Crear grupo</Boton>
+                </FormAccion>
+              </details>
+            </section>
             <section aria-labelledby="nueva" className={tarjeta}>
               <h2 id="nueva" className="text-lg font-semibold">Nueva categoría</h2>
               <FormAccion accion={crearCategoria} className="mt-2 flex flex-wrap items-center gap-2">
