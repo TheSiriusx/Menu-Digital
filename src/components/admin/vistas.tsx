@@ -270,13 +270,18 @@ export function VistaConfiguracion({ panel, asistente, contexto }: { panel: Pane
             </FormAccion>
           </section>
           <section aria-labelledby="local" className={tarjeta}>
-            <h2 id="local" className="text-lg font-semibold">Datos del local</h2>
-            <p className="mt-1 text-sm text-ink-muted">Información básica de tu negocio.</p>
+            <div className="flex items-center justify-between gap-3">
+              <div><h2 id="local" className="text-lg font-semibold">Datos del local</h2><p className="mt-1 text-sm text-ink-muted">Información básica de tu negocio.</p></div>
+              {negocio.logo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={negocio.logo_url} alt="Logo del local" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+              ) : <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface-100 text-xl font-semibold text-ink-muted">{negocio.nombre.charAt(0).toUpperCase()}</span>}
+            </div>
             <FormAccion accion={actualizarAjustes} conservar className="mt-4 space-y-3">
               <CampoNegocio id={negocio.id} />
               <label className="block text-sm">Nombre del local<input name="nombre" required maxLength={80} defaultValue={negocio.nombre} className={`${estiloCampo} mt-1`} /></label>
               <label className="block text-sm">WhatsApp para recibir pedidos<input name="telefono" inputMode="tel" defaultValue={negocio.telefono_whatsapp ?? ""} placeholder="584121234567" className={`${estiloCampo} mt-1`} /><span className="mt-1 block text-xs text-ink-muted">Con código de país. Ej: 584121234567 o 0412-1234567.</span></label>
-              <label className="block text-sm">Horario<input name="horario" maxLength={200} defaultValue={negocio.horario ?? ""} className={`${estiloCampo} mt-1`} /></label>
+              <label className="block text-sm">Descripción<input name="descripcion" maxLength={200} defaultValue={negocio.descripcion ?? ""} placeholder="Cuéntales a tus clientes sobre tu local" className={`${estiloCampo} mt-1`} /></label>
               <Boton>Guardar ajustes</Boton>
             </FormAccion>
           </section>

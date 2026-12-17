@@ -4,6 +4,7 @@ export type Negocio = {
   id: string;
   slug: string;
   nombre: string;
+  descripcion: string | null;
   tipo: string;
   logo_url: string | null;
   color: string | null;

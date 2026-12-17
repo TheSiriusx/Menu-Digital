@@ -100,6 +100,7 @@ export default async function MenuPage({ params }: Props) {
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="text-[22px] leading-tight">{negocio.nombre}</h1>
+            {negocio.descripcion && <p className="mt-1.5 text-[13px] text-muted">{negocio.descripcion}</p>}
             {estado ? (
               <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
                 <span aria-hidden="true" className={`h-[7px] w-[7px] rounded-full ${estado.abierto ? "bg-exito" : "bg-muted"}`} />

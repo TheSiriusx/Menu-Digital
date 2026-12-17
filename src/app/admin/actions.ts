@@ -209,7 +209,8 @@ export async function actualizarAjustes(_previo: Estado, datos: FormData): Promi
     const cambios = {
       nombre: leerTexto(datos, "nombre", "El nombre", 80, { requerido: true }),
       telefono_whatsapp: leerTelefono(datos, "telefono"),
-      horario: leerTexto(datos, "horario", "El horario", 200) || null,
+      ...(datos.has("horario") ? { horario: leerTexto(datos, "horario", "El horario", 200) || null } : {}),
+      ...(datos.has("descripcion") ? { descripcion: leerTexto(datos, "descripcion", "La descripción", 200) || null } : {}),
       ...(datos.has("color") ? { color: leerColor(datos, "color") } : {}),
     };
     const { data, error } = await supabase.from("negocios").update(cambios).eq("id", negocioId).select("id");
