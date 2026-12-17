@@ -210,13 +210,25 @@ export async function actualizarAjustes(_previo: Estado, datos: FormData): Promi
       nombre: leerTexto(datos, "nombre", "El nombre", 80, { requerido: true }),
       telefono_whatsapp: leerTelefono(datos, "telefono"),
       horario: leerTexto(datos, "horario", "El horario", 200) || null,
-      color: leerColor(datos, "color"),
+      ...(datos.has("color") ? { color: leerColor(datos, "color") } : {}),
     };
     const { data, error } = await supabase.from("negocios").update(cambios).eq("id", negocioId).select("id");
     if (error) fallo("No se pudieron guardar los ajustes", error);
     if (!data?.length) throw new ErrorValidacion("No se pudieron guardar los ajustes.");
     publicar();
     return { ok: "Ajustes guardados." };
+  });
+}
+
+export async function actualizarColor(_previo: Estado, datos: FormData): Promise<Estado> {
+  return conValidacion(async () => {
+    const { supabase, negocioId } = await requerirNegocio(datos);
+    const color = leerColor(datos, "color");
+    const { data, error } = await supabase.from("negocios").update({ color }).eq("id", negocioId).select("id");
+    if (error) fallo("No se pudo guardar el color", error);
+    if (!data?.length) throw new ErrorValidacion("No se pudo guardar el color.");
+    publicar();
+    return { ok: "Color guardado." };
   });
 }
 

@@ -1,5 +1,6 @@
 import {
   actualizarAjustes,
+  actualizarColor,
   alternarCategoria,
   actualizarTasa,
   borrarCategoria,
@@ -11,6 +12,8 @@ import {
   renombrarCategoria,
   subirLogo,
 } from "@/app/admin/actions";
+import type { ReactNode } from "react";
+import { Icono, type NombreIcono } from "@/components/iconos";
 import { EstadoVacio } from "@/components/brand/estado-vacio";
 import { CampoNegocio } from "@/components/admin/campo-negocio";
 import { CampoColor } from "@/components/admin/campo-color";
@@ -233,119 +236,85 @@ export function FormularioClave() {
   );
 }
 
+function SeccionConfiguracion({ titulo, descripcion, icono, children }: { titulo: string; descripcion?: string; icono: NombreIcono; children: ReactNode }) {
+  return (
+    <details className="group rounded-2xl border border-line bg-surface-200 print:border-0">
+      <summary className="flex min-h-18 cursor-pointer list-none items-center gap-4 px-4 py-4 sm:px-5 print:hidden [&::-webkit-details-marker]:hidden">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-100 text-brand-text"><Icono nombre={icono} tamano={22} /></span>
+        <span className="min-w-0 flex-1"><span className="block text-base font-semibold">{titulo}</span>{descripcion && <span className="block text-sm text-ink-muted">{descripcion}</span>}</span>
+        <Icono nombre="chevron" tamano={19} className="rotate-90 text-ink-muted transition-transform group-open:-rotate-90" />
+      </summary>
+      <div className="px-4 pb-5 sm:px-5 print:p-0">{children}</div>
+    </details>
+  );
+}
+
 export function VistaConfiguracion({ panel, asistente, contexto }: { panel: Panel; asistente: ConfigAsistente | null; contexto: Contexto }) {
   const { negocio } = panel;
 
   return (
     <main>
       <AvisoPausa panel={panel} contexto={contexto} />
-      <Titulo descripcion="Datos del local, la tasa del día, tu WhatsApp de pedidos, el QR del menú y el asistente de WhatsApp.">Configuración</Titulo>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        <div className="flex flex-col gap-6 print:hidden">
+      <Titulo descripcion="Administra los datos de tu local.">Configuración</Titulo>
+      <Editable panel={panel} contexto={contexto}>
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:hidden">
+          <section aria-labelledby="tasa" className={tarjeta}>
+            <h2 id="tasa" className="text-lg font-semibold">Tasa del día</h2>
+            <p className="mt-1 text-sm text-ink-muted">Bolívares por cada dólar.</p>
+            <FormAccion accion={actualizarTasa} conservar className="mt-4 flex flex-wrap items-end gap-3">
+              <CampoNegocio id={negocio.id} />
+              <label className="block text-sm font-semibold">Bs por $1
+                <input name="tasa" inputMode="decimal" required defaultValue={negocio.tasa_bs > 0 ? String(negocio.tasa_bs).replace(".", ",") : ""} className={`${estiloCampo} mt-1 w-36!`} />
+              </label>
+              <Boton>Guardar tasa</Boton>
+            </FormAccion>
+          </section>
+          <section aria-labelledby="local" className={tarjeta}>
+            <h2 id="local" className="text-lg font-semibold">Datos del local</h2>
+            <p className="mt-1 text-sm text-ink-muted">Información básica de tu negocio.</p>
+            <FormAccion accion={actualizarAjustes} conservar className="mt-4 space-y-3">
+              <CampoNegocio id={negocio.id} />
+              <label className="block text-sm">Nombre del local<input name="nombre" required maxLength={80} defaultValue={negocio.nombre} className={`${estiloCampo} mt-1`} /></label>
+              <label className="block text-sm">WhatsApp para recibir pedidos<input name="telefono" inputMode="tel" defaultValue={negocio.telefono_whatsapp ?? ""} placeholder="584121234567" className={`${estiloCampo} mt-1`} /><span className="mt-1 block text-xs text-ink-muted">Con código de país. Ej: 584121234567 o 0412-1234567.</span></label>
+              <label className="block text-sm">Horario<input name="horario" maxLength={200} defaultValue={negocio.horario ?? ""} className={`${estiloCampo} mt-1`} /></label>
+              <Boton>Guardar ajustes</Boton>
+            </FormAccion>
+          </section>
+        </div>
+      </Editable>
+
+      <div className="mt-5 space-y-3">
+        <SeccionConfiguracion titulo="Logo y color" descripcion="Personaliza la apariencia de tu menú." icono="ajustes">
           <Editable panel={panel} contexto={contexto}>
-            <div className="space-y-6">
-              <section aria-labelledby="tasa" className={tarjeta}>
-                <h2 id="tasa" className="text-lg font-semibold">Tasa del día</h2>
-                <p className="text-sm text-ink-muted">Bolívares por cada dólar. Actualízala cuando cambie.</p>
-                <FormAccion accion={actualizarTasa} className="mt-2 flex flex-wrap items-center gap-2">
-                  <CampoNegocio id={negocio.id} />
-                  <label className="flex items-center gap-2 text-sm">
-                    Bs por $1
-                    <input
-                      name="tasa"
-                      inputMode="decimal"
-                      required
-                      defaultValue={negocio.tasa_bs > 0 ? String(negocio.tasa_bs).replace(".", ",") : ""}
-                      className={`${estiloCampo} w-32!`}
-                    />
-                  </label>
-                  <Boton>Guardar tasa</Boton>
-                </FormAccion>
-              </section>
-
-              <section aria-labelledby="local" className={tarjeta}>
-                <h2 id="local" className="text-lg font-semibold">Datos del local</h2>
-                <FormAccion accion={actualizarAjustes} className="mt-3 space-y-3">
-                  <CampoNegocio id={negocio.id} />
-                  <label className="block text-sm">
-                    Nombre del local
-                    <input name="nombre" required maxLength={80} defaultValue={negocio.nombre} className={estiloCampo} />
-                  </label>
-                  <label className="block text-sm">
-                    WhatsApp para recibir pedidos
-                    <input
-                      name="telefono"
-                      inputMode="tel"
-                      defaultValue={negocio.telefono_whatsapp ?? ""}
-                      placeholder="584121234567"
-                      className={estiloCampo}
-                    />
-                    <span className="text-xs text-ink-muted">Con código de país. Ej: 584121234567 o 0412-1234567.</span>
-                  </label>
-                  <label className="block text-sm">
-                    Horario
-                    <input name="horario" maxLength={200} defaultValue={negocio.horario ?? ""} className={estiloCampo} />
-                  </label>
-                  <div className="block text-sm">
-                    Color del menú
-                    <CampoColor inicial={negocio.color} defecto={ACENTO_POR_DEFECTO} />
-                    <span className="text-xs text-ink-muted">El texto sobre este color se elige solo para que siempre se lea.</span>
-                  </div>
-                  <Boton>Guardar ajustes</Boton>
-                </FormAccion>
-              </section>
-
-              <section aria-labelledby="logo" className={tarjeta}>
-                <h2 id="logo" className="text-lg font-semibold">Logo</h2>
-                <div className="mt-3 flex flex-wrap items-center gap-4">
-                  {negocio.logo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={negocio.logo_url} alt="Logo del local" className="h-20 w-20 rounded-full object-cover" />
-                  ) : (
-                    <div aria-hidden="true" className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-100 text-2xl font-semibold text-ink-muted">
-                      {negocio.nombre.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap items-start gap-2">
-                    <SubirImagen
-                      accion={subirLogo}
-                      campos={{ negocio: negocio.id }}
-                      lado={256}
-                      texto={negocio.logo_url ? "Cambiar logo" : "Subir logo"}
-                    />
-                    {negocio.logo_url && (
-                      <form action={quitarLogo}>
-                        <CampoNegocio id={negocio.id} />
-                        <Boton variante="suave">Quitar logo</Boton>
-                      </form>
-                    )}
-                  </div>
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center gap-4">
+                {negocio.logo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={negocio.logo_url} alt="Logo del local" className="h-20 w-20 rounded-full object-cover" />
+                ) : <div aria-hidden="true" className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-100 text-2xl font-semibold text-ink-muted">{negocio.nombre.charAt(0).toUpperCase()}</div>}
+                <div className="flex flex-wrap items-start gap-2">
+                  <SubirImagen accion={subirLogo} campos={{ negocio: negocio.id }} lado={256} texto={negocio.logo_url ? "Cambiar logo" : "Subir logo"} />
+                  {negocio.logo_url && <form action={quitarLogo}><CampoNegocio id={negocio.id} /><Boton variante="suave">Quitar logo</Boton></form>}
                 </div>
-              </section>
+              </div>
+              <FormAccion accion={actualizarColor} conservar className="space-y-3">
+                <CampoNegocio id={negocio.id} />
+                <div className="text-sm font-semibold">Color del menú<CampoColor inicial={negocio.color} defecto={ACENTO_POR_DEFECTO} /></div>
+                <Boton>Guardar color</Boton>
+              </FormAccion>
             </div>
           </Editable>
-
-          {/* La contraseña es de la cuenta, no del local: el dueño puede cambiarla aunque esté pausado. */}
-          {!contexto.superadmin && <FormularioClave />}
-        </div>
-
-        <div className="space-y-6">
-          {/* Vincular WhatsApp no depende del estado del local: se puede reescanear aunque esté pausado. */}
-          <section aria-labelledby="whatsapp" className={`${tarjeta} print:hidden`}>
-            <h2 id="whatsapp" className="text-lg font-semibold">WhatsApp de pedidos</h2>
-            <p className="mt-1 text-sm text-ink-muted">
-              El número de WhatsApp que atiende los pedidos de este local. Si se desvincula, puedes volver a escanearlo desde aquí.
-            </p>
-            <div className="mt-4">
-              <WhatsAppVinculo negocioId={negocio.id} />
-            </div>
-          </section>
-
+        </SeccionConfiguracion>
+        <SeccionConfiguracion titulo="WhatsApp de pedidos" descripcion="Conecta o vuelve a vincular tu cuenta." icono="chat">
+          <WhatsAppVinculo negocioId={negocio.id} />
+        </SeccionConfiguracion>
+        <SeccionConfiguracion titulo="Código QR" descripcion="Comparte o imprime el enlace de tu menú." icono="cuadricula">
           <VistaQR nombre={negocio.nombre} slug={negocio.slug} />
-        </div>
-      </div>
-      <div className="mt-8 print:hidden">
-        <VistaAsistente panel={panel} config={asistente} contexto={contexto} />
+        </SeccionConfiguracion>
+        <SeccionConfiguracion titulo="Asistente de WhatsApp" descripcion="Horarios, pagos y mensajes." icono="chat">
+          <VistaAsistente panel={panel} config={asistente} contexto={contexto} />
+        </SeccionConfiguracion>
+        {!contexto.superadmin && <SeccionConfiguracion titulo="Contraseña" descripcion="Administra el acceso a tu cuenta." icono="escudo"><FormularioClave /></SeccionConfiguracion>}
       </div>
     </main>
   );
