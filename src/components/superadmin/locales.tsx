@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { cambiarEstado, crearLocal, quitarDueno, reintentarWhatsApp, vincularDueno } from "@/app/superadmin/actions";
+import { cambiarEstado, crearLocal, eliminarLocal, quitarDueno, reintentarWhatsApp, vincularDueno } from "@/app/superadmin/actions";
 import { CampoNegocio } from "@/components/admin/campo-negocio";
 import { estiloCampo } from "@/components/admin/estilos";
 import { iniciales } from "@/components/admin/marco-panel";
@@ -355,6 +355,18 @@ export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: M
                 </form>
               ))}
             </div>
+            <details className="rounded-lg border border-danger/30 bg-surface-200 p-3">
+              <summary className="cursor-pointer text-[13px] font-semibold text-danger">Eliminar local</summary>
+              <FormAccion accion={eliminarLocal} conservar className="mt-3 space-y-3">
+                <CampoNegocio id={l.id} />
+                <p className="text-xs text-ink-muted">Esta acción es permanente: elimina el menú, pedidos, clientes y métricas del local. Las cuentas de sus dueños quedan sin vincular. Las imágenes y la cuenta de WhatsApp permanecen en sus servicios.</p>
+                <label className="block text-[13px] font-semibold">
+                  Escribe {l.slug} para confirmar
+                  <input name="confirmacion" required maxLength={60} autoComplete="off" className={`${estiloCampo} mt-1.5`} />
+                </label>
+                <Boton variante="peligro" tamano="compacto">Eliminar definitivamente</Boton>
+              </FormAccion>
+            </details>
           </div>
         </details>
       </div>

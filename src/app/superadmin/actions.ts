@@ -82,6 +82,18 @@ export async function cambiarEstado(datos: FormData) {
   publicar();
 }
 
+export async function eliminarLocal(_previo: Estado, datos: FormData): Promise<Estado> {
+  return conValidacion(async () => {
+    const { supabase } = await requerirSuperadmin();
+    const id = leerId(datos, "negocio");
+    const confirmacion = leerTexto(datos, "confirmacion", "El enlace", 60, { requerido: true });
+    const { error } = await supabase.rpc("eliminar_negocio", { p_negocio: id, p_confirmacion: confirmacion });
+    if (error) traducir("No se pudo eliminar el local", error);
+    publicar();
+    return { ok: "Local eliminado." };
+  });
+}
+
 
 // Crea la cuenta del dueño (con una contraseña temporal que se muestra una sola vez) o, si ya existe, solo la
 // vincula. La cuenta la crea la función crear_dueno de la base (0015): la web no tiene la clave de servicio.
