@@ -8,6 +8,7 @@ import {
   cantidadTotal,
   construirMensaje,
   lineasDelCarrito,
+  MAX_POR_PRODUCTO,
   normalizarTelefono,
   totalUsd,
   urlWhatsApp,
@@ -52,12 +53,24 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   // Solo agrupar relaciones explícitas completas dentro de una misma categoría visible.
   const gruposValidos = grupos.filter((g) => g.opciones.length >= 2 && g.opciones.every((o) => porId.has(o.producto_id)) && new Set(g.opciones.map((o) => porId.get(o.producto_id)?.categoria_id)).size === 1);
   const grupoPorProducto = new Map(gruposValidos.flatMap((g) => g.opciones.map((o) => [o.producto_id, g] as const)));
+  const etiquetaPorProducto = new Map(gruposValidos.flatMap((g) => g.opciones.map((o) => [o.producto_id, o.etiqueta] as const)));
   const nombres = Object.fromEntries(gruposValidos.flatMap((g) => g.opciones.map((o) => [o.producto_id, `${g.nombre} · ${o.etiqueta}`])));
+  const opcionesDelGrupo = (g: GrupoMenu) => [...g.opciones].sort((a, b) =>
+    (porId.get(a.producto_id)?.orden ?? 0) - (porId.get(b.producto_id)?.orden ?? 0)
+    || a.etiqueta.localeCompare(b.etiqueta, "es"));
+  const fotoGrupo = (g: GrupoMenu) => g.foto_url ?? opcionesDelGrupo(g)
+    .map((o) => porId.get(o.producto_id)).find((p) => p?.foto_url)?.foto_url ?? null;
   const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const termino = normalizar(busqueda.trim());
   const coincide = (p: Producto) => {
     const grupo = grupoPorProducto.get(p.id);
-    return !termino || normalizar([p.nombre, p.descripcion ?? "", grupo?.nombre ?? "", ...(grupo?.opciones.map((o) => `${o.etiqueta} ${porId.get(o.producto_id)?.nombre ?? ""}`) ?? [])].join(" ")).includes(termino);
+    const texto = grupo
+      ? [grupo.nombre, grupo.descripcion, ...grupo.opciones.flatMap((o) => {
+        const miembro = porId.get(o.producto_id);
+        return [o.etiqueta, miembro?.nombre, miembro?.descripcion];
+      })]
+      : [p.nombre, p.descripcion];
+    return !termino || normalizar(texto.join(" ")).includes(termino);
   };
   const categoriasVisibles = categoriasConProductos.map((c) => ({ ...c, productos: c.productos.filter(coincide) })).filter((c) => c.productos.length > 0);
   const otrosVisibles = sinCategoria.filter(coincide);
@@ -67,6 +80,10 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const totalConEnvio = total + (envio ?? 0);
   const tasa = negocio.tasa_bs;
   const puedePedir = normalizarTelefono(negocio.telefono_whatsapp) !== null;
+  const varianteElegida = porId.get(opcion);
+  const cantidadDisponible = MAX_POR_PRODUCTO - (carrito[opcion] ?? 0);
+  const totalVariante = varianteElegida ? (Math.round(varianteElegida.precio_usd * 100) * cantidadOpcion) / 100 : null;
+  const fotoFicha = grupoActivo ? fotoGrupo(grupoActivo) : null;
 
   // Si se quita el último producto con el pedido abierto, se cierra solo.
   useEffect(() => {
@@ -118,7 +135,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           if (miembros[0]?.id !== p.id) return null;
           const disponibles = miembros.filter((x) => x.disponible);
           const base = disponibles[0] ?? p;
-          const tarjeta = { ...base, nombre: grupo.nombre, descripcion: null, disponible: disponibles.length > 0, precio_usd: disponibles.length ? Math.min(...disponibles.map((x) => x.precio_usd)) : base.precio_usd, foto_url: miembros.find((x) => x.foto_url)?.foto_url ?? null };
+          const tarjeta = { ...base, nombre: grupo.nombre, descripcion: grupo.descripcion, disponible: disponibles.length > 0, precio_usd: disponibles.length ? Math.min(...disponibles.map((x) => x.precio_usd)) : base.precio_usd, foto_url: fotoGrupo(grupo) };
           return <ProductoCard key={grupo.id} producto={tarjeta} tasaBs={tasa} cantidad={0} desde onCambiar={() => { setGrupoActivo(grupo); setOpcion(""); setCantidadOpcion(1); ficha.current?.showModal(); }} />;
         }
         return (
@@ -168,7 +185,18 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
             <fieldset className="mt-5"><legend className="sr-only">¿Cómo recibes tu pedido?</legend><div className={`grid gap-2 ${soloRetiro ? "grid-cols-1" : "grid-cols-2"}`}>
               {([['retiro', 'Retiro'], ['domicilio', 'Delivery']] as const).filter(([v]) => !soloRetiro || v === 'retiro').map(([v, texto]) => <label key={v} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${datos.entrega === v ? 'border-(--acento) bg-(--acento) text-(--sobre-acento)' : 'border-borde'}`}><input className="accent-(--acento)" type="radio" name="entrega-lateral" checked={datos.entrega === v} onChange={() => setDatos({ ...datos, entrega: v })} />{texto}</label>)}
             </div></fieldset>
-            <ul className="mt-5 divide-y divide-borde">{lineas.map((l) => <li key={l.producto.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="font-display text-base font-semibold">{nombres[l.producto.id] ?? l.producto.nombre}</p><div className="mt-2"><Cantidad nombre={l.producto.nombre} cantidad={l.cantidad} onCambiar={(d) => cambiar(l.producto.id, d)} compacto /></div></div><span className="shrink-0 font-semibold tabular-nums">{formatUsd(l.subtotalUsd)}</span></li>)}</ul>
+            <ul className="mt-5 divide-y divide-borde">
+              {lineas.map(({ producto, cantidad, subtotalUsd }) => (
+                <li key={producto.id} className="flex items-start justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="font-display text-base font-semibold">{grupoPorProducto.get(producto.id)?.nombre ?? producto.nombre}</p>
+                    {etiquetaPorProducto.has(producto.id) && <p className="text-sm text-muted">{etiquetaPorProducto.get(producto.id)}</p>}
+                    <div className="mt-2"><Cantidad nombre={nombres[producto.id] ?? producto.nombre} cantidad={cantidad} onCambiar={(d) => cambiar(producto.id, d)} compacto /></div>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums">{formatUsd(subtotalUsd)}</span>
+                </li>
+              ))}
+            </ul>
             {datos.entrega === 'domicilio' && <p className="flex justify-between gap-2 border-t border-borde pt-3 text-sm text-muted"><span>Delivery</span><span>{envio !== null ? formatUsd(envio) : 'Por confirmar'}</span></p>}
             <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-borde pt-4"><span className="font-display text-xl font-semibold">Total</span><span className="text-right"><span className="block font-display text-2xl font-semibold tabular-nums">{formatUsd(totalConEnvio)}</span>{tasa > 0 && <span className="text-xs text-muted">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}</span></div>
             {datos.entrega === 'domicilio' && envio === null && <p className="mt-2 text-xs text-muted">El costo de delivery será confirmado por el local.</p>}
@@ -195,14 +223,51 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
         </div>
       )}
 
-      <dialog ref={ficha} aria-label="Elegir tamaño" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-card p-5 text-foreground backdrop:bg-black/40">
-        <h2 className="font-display text-xl font-semibold">{grupoActivo?.nombre}</h2>
-        <p className="mt-1 text-sm text-muted">Elige una opción</p>
-        <fieldset className="mt-4 space-y-2"><legend className="sr-only">Tamaño</legend>
-          {grupoActivo?.opciones.map((o) => { const p = porId.get(o.producto_id); if (!p) return null; return <label key={p.id} className={`flex items-center justify-between gap-3 rounded-xl border border-borde p-3 ${!p.disponible ? "opacity-50" : "cursor-pointer"}`}><span className="flex items-center gap-2"><input type="radio" name="variante" value={p.id} checked={opcion === p.id} disabled={!p.disponible} onChange={() => setOpcion(p.id)} />{o.etiqueta}{!p.disponible && " · Agotado"}</span><span>{formatUsd(p.precio_usd)}</span></label>; })}
-        </fieldset>
-        <div className="mt-4 flex items-center justify-between gap-3"><Cantidad nombre={grupoActivo?.nombre ?? "producto"} cantidad={cantidadOpcion} onCambiar={(d) => setCantidadOpcion((n) => Math.max(1, Math.min(99, n + d)))} /><button type="button" disabled={!opcion} onClick={() => { cambiar(opcion, cantidadOpcion); ficha.current?.close(); }} className="rounded-xl bg-(--acento) px-4 py-3 font-semibold text-(--sobre-acento) disabled:opacity-50">Agregar al pedido</button></div>
-        <button type="button" onClick={() => ficha.current?.close()} className="mt-3 text-sm underline">Cancelar</button>
+      <dialog ref={ficha} aria-labelledby="titulo-variante" className="mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-3xl bg-card p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-2xl">
+        {fotoFicha && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fotoFicha} alt="" className="aspect-[16/9] max-h-52 w-full object-cover" />
+        )}
+        <button type="button" aria-label="Cerrar opciones" onClick={() => ficha.current?.close()} className="absolute top-3 right-3 grid size-11 place-items-center rounded-full border border-borde bg-card text-2xl">×</button>
+        <form className="space-y-5 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onSubmit={(e) => {
+          e.preventDefault();
+          if (!varianteElegida?.disponible || cantidadOpcion > cantidadDisponible) return;
+          cambiar(varianteElegida.id, cantidadOpcion);
+          ficha.current?.close();
+        }}>
+          <h2 id="titulo-variante" className={`font-display text-2xl font-semibold ${fotoFicha ? "" : "pr-12"}`}>{grupoActivo?.nombre}</h2>
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-base font-semibold">Elige una variante</legend>
+            {grupoActivo && opcionesDelGrupo(grupoActivo).map((o) => {
+              const p = porId.get(o.producto_id);
+              if (!p) return null;
+              return (
+                <label key={p.id} className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border p-3 ${opcion === p.id ? "border-(--acento) bg-[color-mix(in_srgb,var(--acento)_10%,var(--card))]" : "border-borde"} ${p.disponible ? "cursor-pointer" : "opacity-50"}`}>
+                  <span className="flex items-center gap-2 font-medium">
+                    <input type="radio" name="variante" value={p.id} checked={opcion === p.id} disabled={!p.disponible} onChange={() => {
+                      setOpcion(p.id);
+                      setCantidadOpcion((n) => Math.min(n, Math.max(1, MAX_POR_PRODUCTO - (carrito[p.id] ?? 0))));
+                    }} className="accent-(--acento)" />
+                    {o.etiqueta}{!p.disponible && " · Agotado"}
+                  </span>
+                  <span className="shrink-0 text-right font-semibold tabular-nums">
+                    {formatUsd(p.precio_usd)}
+                    {tasa > 0 && <small className="block font-normal text-muted">{formatBs(usdToBs(p.precio_usd, tasa))}</small>}
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-semibold">Cantidad</span>
+            <Cantidad nombre={nombres[opcion] ?? grupoActivo?.nombre ?? "producto"} cantidad={cantidadOpcion}
+              onCambiar={(d) => setCantidadOpcion((n) => Math.max(1, Math.min(cantidadDisponible, n + d)))} />
+          </div>
+          {opcion && cantidadDisponible === 0 && <p className="text-sm text-muted">Ya tienes el máximo de esta variante en tu pedido.</p>}
+          <button type="submit" disabled={!varianteElegida?.disponible || cantidadOpcion > cantidadDisponible} className="w-full rounded-xl bg-(--acento) px-4 py-3 font-semibold text-(--sobre-acento) disabled:opacity-50">
+            Agregar{totalVariante !== null ? ` · ${formatUsd(totalVariante)}` : ""}
+          </button>
+        </form>
       </dialog>
 
       <dialog
@@ -228,14 +293,15 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
             <ul className="space-y-2.5">
               {lineas.map((l) => (
                 <li key={l.producto.id} className="flex items-center gap-3 rounded-[14px] border border-borde bg-card p-3">
-                  <Miniatura producto={l.producto} tam="h-[52px] w-[52px]" />
+                  <Miniatura producto={{ ...l.producto, foto_url: grupoPorProducto.get(l.producto.id)?.foto_url ?? l.producto.foto_url }} tam="h-[52px] w-[52px]" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14.5px] font-semibold">{nombres[l.producto.id] ?? l.producto.nombre}</p>
+                    <p className="text-[14.5px] font-semibold">{grupoPorProducto.get(l.producto.id)?.nombre ?? l.producto.nombre}</p>
+                    {etiquetaPorProducto.has(l.producto.id) && <p className="text-sm font-medium text-muted">{etiquetaPorProducto.get(l.producto.id)}</p>}
                     <p className="mt-0.5 text-[12.5px] text-muted tabular-nums">
                       {l.cantidad} × {formatUsd(l.producto.precio_usd)}
                     </p>
                     <div className="mt-1.5">
-                      <Cantidad nombre={l.producto.nombre} cantidad={l.cantidad} onCambiar={(delta) => cambiar(l.producto.id, delta)} compacto />
+                      <Cantidad nombre={nombres[l.producto.id] ?? l.producto.nombre} cantidad={l.cantidad} onCambiar={(delta) => cambiar(l.producto.id, delta)} compacto />
                     </div>
                   </div>
                   <span className="shrink-0 text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{formatUsd(l.subtotalUsd)}</span>

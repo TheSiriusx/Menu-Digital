@@ -1,6 +1,5 @@
 import {
   actualizarPrecio,
-  actualizarProducto,
   actualizarStock,
   alternarDisponible,
   borrarProducto,
@@ -8,6 +7,7 @@ import {
   quitarFotoProducto,
   subirFotoProducto,
 } from "@/app/admin/actions";
+import { FormularioProducto } from "@/components/admin/formulario-producto";
 import { CampoNegocio } from "@/components/admin/campo-negocio";
 import { SubirImagen } from "@/components/admin/subir-imagen";
 import { Interruptor } from "@/components/admin/interruptor";
@@ -41,6 +41,7 @@ export function ProductoFila({
   tasaBs,
   primero,
   ultimo,
+  grupoNombre,
 }: {
   producto: ProductoPanel;
   negocioId: string;
@@ -48,6 +49,7 @@ export function ProductoFila({
   tasaBs: number;
   primero: boolean;
   ultimo: boolean;
+  grupoNombre?: string;
 }) {
   return (
     <li className="px-5 py-3" data-producto={producto.nombre}>
@@ -144,28 +146,11 @@ export function ProductoFila({
           )}
         </div>
 
-        <FormAccion accion={actualizarProducto} className="mt-3 space-y-2">
-          <CampoNegocio id={negocioId} />
-          <input type="hidden" name="id" value={producto.id} />
-          <label className="block text-sm">
-            Nombre
-            <input name="nombre" required maxLength={120} defaultValue={producto.nombre} className={estiloCampo} />
-          </label>
-          <label className="block text-sm">
-            Descripción
-            <input name="descripcion" maxLength={500} defaultValue={producto.descripcion ?? ""} className={estiloCampo} />
-          </label>
-          <label className="block text-sm">
-            Categoría
-            <select name="categoria" defaultValue={producto.categoria_id ?? ""} className={estiloCampo}>
-              <option value="">Sin categoría</option>
-              {categorias.map((c) => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
-              ))}
-            </select>
-          </label>
-          <Boton>Guardar cambios</Boton>
-        </FormAccion>
+        {grupoNombre ? (
+          <p className="mt-3 text-sm text-ink-muted">Variante de {grupoNombre}. Edita las opciones en el formulario del plato.</p>
+        ) : (
+          <FormularioProducto negocioId={negocioId} categorias={categorias} producto={producto} />
+        )}
 
         <details className="mt-3">
           <summary className="cursor-pointer text-sm text-danger">Borrar producto</summary>

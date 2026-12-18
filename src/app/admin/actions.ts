@@ -358,6 +358,52 @@ export async function borrarCategoria(datos: FormData) {
 
 // ---------------------------------------------------------------- productos
 
+export async function guardarVariantes(_previo: Estado, datos: FormData): Promise<Estado> {
+  return conValidacion(async () => {
+    const { supabase, negocioId } = await requerirNegocio(datos);
+    const nombre = leerTexto(datos, "nombre", "El nombre del plato", 120, { requerido: true });
+    const descripcion = leerTexto(datos, "descripcion", "La descripción", 500) || null;
+    const categoria = leerIdOpcional(datos, "categoria");
+    const grupo = leerIdOpcional(datos, "grupo");
+    const producto = leerIdOpcional(datos, "id");
+    const filas = datos.getAll("fila");
+    if (filas.length < 2 || filas.length > 20 || filas.some((i) => typeof i !== "string" || !/^\d{1,5}$/.test(i))) {
+      throw new ErrorValidacion("Agrega entre 2 y 20 variantes.");
+    }
+    const opciones = filas.map((fila) => ({
+      id: leerIdOpcional(datos, `variante-id-${fila}`),
+      etiqueta: leerTexto(datos, `variante-nombre-${fila}`, "El nombre de la variante", 60, { requerido: true }),
+      precio: leerPrecioUsd(datos, `variante-precio-${fila}`),
+    }));
+    if (new Set(opciones.map((o) => o.etiqueta.toLowerCase())).size !== opciones.length) {
+      throw new ErrorValidacion("Usa un nombre distinto para cada variante.");
+    }
+
+    const archivo = datos.get("archivo");
+    const foto = archivo instanceof File && archivo.size > 0
+      ? await subirImagen(supabase, negocioId, datos, "variantes-")
+      : null;
+    const { data: fotoAnterior, error } = await supabase.rpc("guardar_variantes_menu", {
+      p_negocio: negocioId,
+      p_grupo: grupo,
+      p_producto: producto,
+      p_nombre: nombre,
+      p_descripcion: descripcion,
+      p_categoria: categoria,
+      p_foto: foto?.url ?? null,
+      p_opciones: opciones,
+    });
+    if (error) {
+      await borrarArchivo(supabase, foto?.ruta ?? null);
+      throw new ErrorValidacion(error.code === "22023" ? error.message : "No se pudieron guardar las variantes.");
+    }
+    const ruta = rutaDesdeUrl(fotoAnterior as string | null, negocioId);
+    if (ruta?.startsWith(`${negocioId}/variantes-`)) await borrarArchivo(supabase, ruta);
+    publicar();
+    return { ok: "Plato y variantes guardados." };
+  });
+}
+
 export async function crearProducto(_previo: Estado, datos: FormData): Promise<Estado> {
   return conValidacion(async () => {
     const { supabase, negocioId } = await requerirNegocio(datos);

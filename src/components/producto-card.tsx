@@ -82,10 +82,10 @@ export function ProductoCard({
       <div className="min-w-0 flex-1 lg:px-1">
         <h3 className="font-display text-[17px] font-semibold leading-[1.15] lg:text-[15px] lg:leading-snug">{producto.nombre}</h3>
         {producto.descripcion && <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted">{producto.descripcion}</p>}
-        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
+        {(!desde || !agotado) && <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
           <span className="text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{desde ? "Desde " : ""}{formatUsd(producto.precio_usd)}</span>
           {tasaBs > 0 && <span className="text-xs text-muted tabular-nums">{formatBs(usdToBs(producto.precio_usd, tasaBs))}</span>}
-        </p>
+        </p>}
       </div>
 
       {agotado ? (

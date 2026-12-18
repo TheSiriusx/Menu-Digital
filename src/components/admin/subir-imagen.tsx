@@ -6,7 +6,7 @@ import type { Estado } from "@/lib/validacion";
 // Recorte centrado + reducción + WebP. Al volver a dibujar la imagen en un canvas
 // se pierden los metadatos EXIF (dónde se tomó la foto, el modelo del celular, etc.), y la
 // foto pasa de varios MB a unos 30 KB.
-async function reducir(archivo: File, lado: number, proporcion: number): Promise<Blob> {
+export async function reducirImagen(archivo: File, lado: number, proporcion = 1): Promise<Blob> {
   // "from-image" respeta la orientación con que el celular guardó la foto.
   const imagen = await createImageBitmap(archivo, { imageOrientation: "from-image" });
   const ancho = Math.min(imagen.width, imagen.height * proporcion);
@@ -54,7 +54,7 @@ export function SubirImagen({
     setMensaje({});
     let blob: Blob;
     try {
-      blob = await reducir(archivo, lado, proporcion);
+      blob = await reducirImagen(archivo, lado, proporcion);
     } catch {
       setMensaje({ error: "No se pudo leer esa imagen. Prueba con otra (JPG o PNG)." });
       if (entrada.current) entrada.current.value = "";

@@ -53,7 +53,7 @@ export const getMenuBySlug = cache(async (slug: string): Promise<Menu | null> =>
       .select("delivery_modo, delivery_tarifa_usd, delivery_texto, horario")
       .eq("negocio_id", negocio.id)
       .maybeSingle<{ delivery_modo: "retiro" | "cotizado" | "tarifa"; delivery_tarifa_usd: number | null; delivery_texto: string; horario: Horario }>(),
-    supabase.from("menu_grupos").select("id,nombre,opciones:menu_grupo_opciones(producto_id,etiqueta)").eq("negocio_id", negocio.id),
+    supabase.from("menu_grupos").select("id,nombre,descripcion,foto_url,opciones:menu_grupo_opciones(producto_id,etiqueta)").eq("negocio_id", negocio.id),
   ]);
 
   if (cats.error) throw new Error(`No se pudieron leer las categorías: ${cats.error.message}`);

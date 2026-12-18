@@ -34,7 +34,13 @@ export type Categoria = {
 
 export type CategoriaConProductos = Categoria & { productos: Producto[] };
 
-export type GrupoMenu = { id: string; nombre: string; opciones: { producto_id: string; etiqueta: string }[] };
+export type GrupoMenu = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  foto_url: string | null;
+  opciones: { producto_id: string; etiqueta: string }[];
+};
 
 export type Menu = {
   negocio: Negocio;

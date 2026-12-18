@@ -6,8 +6,6 @@ import {
   borrarCategoria,
   cambiarClave,
   crearCategoria,
-  crearProducto,
-  crearGrupoMenu,
   eliminarGrupoMenu,
   moverCategoria,
   quitarLogo,
@@ -21,6 +19,8 @@ import { Icono, type NombreIcono } from "@/components/iconos";
 import { EstadoVacio } from "@/components/brand/estado-vacio";
 import { CampoNegocio } from "@/components/admin/campo-negocio";
 import { CampoColor } from "@/components/admin/campo-color";
+import { AgruparProductos } from "@/components/admin/agrupar-productos";
+import { FormularioProducto } from "@/components/admin/formulario-producto";
 import { ProductoFila } from "@/components/admin/producto-fila";
 import { SubirImagen } from "@/components/admin/subir-imagen";
 import { WhatsAppVinculo } from "@/components/admin/whatsapp-vinculo";
@@ -68,6 +68,8 @@ function FlechaCategoria({
 
 export function VistaMenu({ panel, contexto, grupos }: { panel: Panel; contexto: Contexto; grupos: GrupoMenu[] }) {
   const { negocio, categorias, productos } = panel;
+  const porId = new Map(productos.map((p) => [p.id, p]));
+  const grupoPorProducto = new Map(grupos.flatMap((g) => g.opciones.map((o) => [o.producto_id, g.nombre] as const)));
 
   const gruposCategorias: { clave: string; titulo: string; oculta: boolean; productos: ProductoPanel[] }[] = [
     ...categorias.map((c) => ({
@@ -96,37 +98,31 @@ export function VistaMenu({ panel, contexto, grupos }: { panel: Panel; contexto:
             <section aria-labelledby="nuevo" className={tarjeta}>
               <details>
                 <summary id="nuevo" className="cursor-pointer text-lg font-semibold">Agregar producto</summary>
-                <FormAccion accion={crearProducto} className="mt-3 space-y-2">
-                  <CampoNegocio id={negocio.id} />
-                  <label className="block text-sm">
-                    Nombre
-                    <input name="nombre" required maxLength={120} className={estiloCampo} />
-                  </label>
-                  <label className="block text-sm">
-                    Descripción (opcional)
-                    <input name="descripcion" maxLength={500} className={estiloCampo} />
-                  </label>
-                  <label className="block text-sm">
-                    Precio en dólares
-                    <input name="precio" required inputMode="decimal" placeholder="1,50" className={estiloCampo} />
-                  </label>
-                  <label className="block text-sm">
-                    Categoría
-                    <select name="categoria" defaultValue="" className={estiloCampo}>
-                      <option value="">Sin categoría</option>
-                      {categorias.map((c) => (
-                        <option key={c.id} value={c.id}>{c.nombre}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <Boton>Agregar</Boton>
-                </FormAccion>
+                <FormularioProducto negocioId={negocio.id} categorias={categorias} />
               </details>
             </section>
 
             <section aria-labelledby="lista" className="space-y-4">
               <h2 id="lista" className="text-lg font-semibold">Productos</h2>
               {gruposCategorias.length === 0 && <EstadoVacio forma="sonrisa" texto="Todavía no hay productos." />}
+              {grupos.map((grupo) => {
+                const opciones = grupo.opciones.flatMap((opcion) => {
+                  const producto = porId.get(opcion.producto_id);
+                  return producto ? [{ id: producto.id, etiqueta: opcion.etiqueta, precio: producto.precio_usd }] : [];
+                });
+                const primero = porId.get(opciones[0]?.id ?? "");
+                return (
+                  <details key={grupo.id} className={tarjeta}>
+                    <summary className="cursor-pointer text-sm font-semibold">Editar variantes de {grupo.nombre}</summary>
+                    <FormularioProducto negocioId={negocio.id} categorias={categorias} grupo={grupo} producto={primero} opciones={opciones} />
+                    <FormAccion accion={eliminarGrupoMenu} className="mt-4 border-t border-line pt-3">
+                      <CampoNegocio id={negocio.id} />
+                      <input type="hidden" name="grupo" value={grupo.id} />
+                      <Boton variante="suave" tamano="compacto">Separar productos</Boton>
+                    </FormAccion>
+                  </details>
+                );
+              })}
               {gruposCategorias.map((g) => (
                 <details key={g.clave} open className="group overflow-hidden rounded-2xl border border-line bg-surface-200">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
@@ -146,6 +142,7 @@ export function VistaMenu({ panel, contexto, grupos }: { panel: Panel; contexto:
                         tasaBs={negocio.tasa_bs}
                         primero={i === 0}
                         ultimo={i === g.productos.length - 1}
+                        grupoNombre={grupoPorProducto.get(p.id)}
                       />
                     ))}
                   </ul>
@@ -158,16 +155,7 @@ export function VistaMenu({ panel, contexto, grupos }: { panel: Panel; contexto:
             <section className={tarjeta}>
               <h2 className="text-lg font-semibold">Tamaños y variantes</h2>
               <p className="mt-1 text-sm text-ink-muted">Agrupa productos de la misma categoría. Cada opción conserva su precio y producto.</p>
-              {grupos.map((g) => <div key={g.id} className="mt-3 rounded-xl bg-surface-100 p-3"><p className="font-semibold">{g.nombre}</p><p className="text-xs text-ink-muted">{g.opciones.map((o) => o.etiqueta).join(" · ")}</p><FormAccion accion={eliminarGrupoMenu} className="mt-2"><CampoNegocio id={negocio.id} /><input type="hidden" name="grupo" value={g.id} /><Boton variante="suave" tamano="compacto">Separar productos</Boton></FormAccion></div>)}
-              <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold text-brand-text">Crear grupo de variantes</summary>
-                <FormAccion accion={crearGrupoMenu} conservar className="mt-3 space-y-3">
-                  <CampoNegocio id={negocio.id} />
-                  <label className="block text-sm">Nombre del plato<input name="nombre" required maxLength={120} className={`${estiloCampo} mt-1`} /></label>
-                  <p className="text-xs text-ink-muted">Selecciona al menos dos productos de la misma categoría y escribe el tamaño de cada uno.</p>
-                  <div className="max-h-80 space-y-2 overflow-y-auto">{productos.filter((p) => !grupos.some((g) => g.opciones.some((o) => o.producto_id === p.id))).map((p) => <div key={p.id} className="rounded-lg bg-surface-100 p-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="producto" value={p.id} />{p.nombre}</label><input name={`etiqueta-${p.id}`} maxLength={60} aria-label={`Tamaño de ${p.nombre}`} placeholder="Ej. Medio" className={`${estiloCampo} mt-1`} /></div>)}</div>
-                  <Boton>Crear grupo</Boton>
-                </FormAccion>
-              </details>
+              <AgruparProductos negocioId={negocio.id} candidatos={productos.filter((p) => !grupoPorProducto.has(p.id))} />
             </section>
             <section aria-labelledby="nueva" className={tarjeta}>
               <h2 id="nueva" className="text-lg font-semibold">Nueva categoría</h2>

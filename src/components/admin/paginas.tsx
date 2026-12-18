@@ -22,7 +22,7 @@ export async function PaginaDashboard({ panel, contexto, params }: Props & { par
 
 export async function PaginaMenu({ panel, contexto }: Props) {
   const supabase = await crearClienteServidor();
-  const grupos = await supabase.from("menu_grupos").select("id,nombre,opciones:menu_grupo_opciones(producto_id,etiqueta)").eq("negocio_id", panel.negocio.id);
+  const grupos = await supabase.from("menu_grupos").select("id,nombre,descripcion,foto_url,opciones:menu_grupo_opciones(producto_id,etiqueta)").eq("negocio_id", panel.negocio.id);
   if (grupos.error) throw new Error(`No se pudieron leer las variantes: ${grupos.error.message}`);
   return <VistaMenu panel={panel} contexto={contexto} grupos={(grupos.data ?? []) as GrupoMenu[]} />;
 }
