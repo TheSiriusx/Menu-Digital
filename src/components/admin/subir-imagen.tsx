@@ -3,20 +3,21 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import type { Estado } from "@/lib/validacion";
 
-// Recorte cuadrado centrado + reducción + WebP. Al volver a dibujar la imagen en un canvas
+// Recorte centrado + reducción + WebP. Al volver a dibujar la imagen en un canvas
 // se pierden los metadatos EXIF (dónde se tomó la foto, el modelo del celular, etc.), y la
 // foto pasa de varios MB a unos 30 KB.
-async function reducir(archivo: File, lado: number): Promise<Blob> {
+async function reducir(archivo: File, lado: number, proporcion: number): Promise<Blob> {
   // "from-image" respeta la orientación con que el celular guardó la foto.
   const imagen = await createImageBitmap(archivo, { imageOrientation: "from-image" });
-  const origen = Math.min(imagen.width, imagen.height);
-  const destino = Math.min(lado, origen);
+  const ancho = Math.min(imagen.width, imagen.height * proporcion);
+  const alto = ancho / proporcion;
 
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = destino;
+  canvas.width = Math.max(1, Math.round(Math.min(lado, ancho)));
+  canvas.height = Math.max(1, Math.round(canvas.width / proporcion));
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("sin canvas");
-  ctx.drawImage(imagen, (imagen.width - origen) / 2, (imagen.height - origen) / 2, origen, origen, 0, 0, destino, destino);
+  ctx.drawImage(imagen, (imagen.width - ancho) / 2, (imagen.height - alto) / 2, ancho, alto, 0, 0, canvas.width, canvas.height);
   imagen.close();
 
   const aBlob = (tipo: string) => new Promise<Blob | null>((res) => canvas.toBlob(res, tipo, 0.82));
@@ -31,12 +32,14 @@ export function SubirImagen({
   accion,
   campos,
   lado,
+  proporcion = 1,
   texto,
   children,
 }: {
   accion: (datos: FormData) => Promise<Estado>;
   campos: Record<string, string>;
   lado: number;
+  proporcion?: number;
   texto: string;
   // Con `children`, eso mismo (p. ej. la miniatura del producto) es lo que se toca para elegir la imagen;
   // `texto` queda como nombre accesible y el error se muestra flotando debajo, sin mover la fila.
@@ -51,7 +54,7 @@ export function SubirImagen({
     setMensaje({});
     let blob: Blob;
     try {
-      blob = await reducir(archivo, lado);
+      blob = await reducir(archivo, lado, proporcion);
     } catch {
       setMensaje({ error: "No se pudo leer esa imagen. Prueba con otra (JPG o PNG)." });
       if (entrada.current) entrada.current.value = "";

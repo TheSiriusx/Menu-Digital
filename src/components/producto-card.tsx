@@ -48,6 +48,7 @@ export function Miniatura({ producto, tam, apagada = false }: { producto: Produc
       src={producto.foto_url}
       alt={producto.nombre}
       loading="lazy"
+      onError={(e) => { e.currentTarget.style.display = "none"; }}
       className={`${tam} shrink-0 rounded-xl object-cover ${apagada ? "grayscale" : ""}`}
     />
   ) : (
@@ -76,10 +77,10 @@ export function ProductoCard({
   const agotado = !producto.disponible;
 
   return (
-    <li className={`flex items-center gap-3 rounded-2xl border border-borde bg-card p-3 ${agotado ? "opacity-55" : ""}`}>
-      {producto.foto_url && <Miniatura producto={producto} tam="h-[68px] w-[68px]" apagada={agotado} />}
-      <div className="min-w-0 flex-1">
-        <h3 className="text-[15px] font-semibold leading-snug">{producto.nombre}</h3>
+    <li className={`flex min-h-[104px] items-center gap-3 rounded-[18px] border border-borde bg-card p-2 lg:min-h-0 lg:flex-col lg:items-stretch lg:gap-1.5 lg:p-2.5 ${agotado ? "opacity-55" : ""}`}>
+      {producto.foto_url && <Miniatura producto={producto} tam="h-[88px] w-[88px] lg:aspect-square lg:h-auto lg:w-full" apagada={agotado} />}
+      <div className="min-w-0 flex-1 lg:px-1">
+        <h3 className="font-display text-[17px] font-semibold leading-[1.15] lg:text-[15px] lg:leading-snug">{producto.nombre}</h3>
         {producto.descripcion && <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted">{producto.descripcion}</p>}
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
           <span className="text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{desde ? "Desde " : ""}{formatUsd(producto.precio_usd)}</span>
@@ -96,7 +97,7 @@ export function ProductoCard({
           type="button"
           onClick={() => onCambiar(1)}
           aria-label={`Agregar ${producto.nombre}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-(--acento) text-lg leading-none text-(--sobre-acento)"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--acento) text-2xl leading-none text-(--sobre-acento) lg:h-8 lg:w-8 lg:self-end lg:text-xl"
         >
           +
         </button>

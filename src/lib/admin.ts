@@ -93,7 +93,7 @@ export const cargarLocalPorSlug = cache(async (slug: string) => {
 });
 
 const COLUMNAS_NEGOCIO =
-  "id, slug, nombre, descripcion, tipo, logo_url, color, telefono_whatsapp, horario, tasa_bs, activo";
+  "id, slug, nombre, descripcion, tipo, logo_url, portada_url, color, telefono_whatsapp, horario, tasa_bs, activo";
 
 export type Panel = { negocio: Negocio; categorias: CategoriaPanel[]; productos: ProductoPanel[] };
 

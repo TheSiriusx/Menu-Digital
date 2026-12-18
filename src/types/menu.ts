@@ -7,6 +7,7 @@ export type Negocio = {
   descripcion: string | null;
   tipo: string;
   logo_url: string | null;
+  portada_url: string | null;
   color: string | null;
   telefono_whatsapp: string | null;
   horario: string | null;

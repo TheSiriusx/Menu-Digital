@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { ContarVisita } from "@/components/contar-visita";
 import { MenuPedido } from "@/components/menu-pedido";
-import { TabsCategorias } from "@/components/tabs-categorias";
 import { variablesAcento } from "@/lib/color";
 import { estadoLocal } from "@/lib/horario";
 import { MARCA } from "@/lib/marca";
@@ -90,16 +89,23 @@ export default async function MenuPage({ params }: Props) {
     );
   }
 
-  const categoriasConProductos = categorias.filter((c) => c.productos.length > 0);
   const estado = menu.horario ? estadoLocal(menu.horario) : null;
 
   return (
-    <div style={estilo} className="mx-auto w-full max-w-xl flex-1">
+    <div style={estilo} className="mx-auto w-full max-w-[1440px] flex-1">
       <ContarVisita slug={negocio.slug} />
-      <header className="px-5 pt-7 pb-3.5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-[22px] leading-tight">{negocio.nombre}</h1>
+      <div aria-hidden="true" className="hidden h-36 overflow-hidden bg-[color-mix(in_srgb,var(--acento)_12%,var(--background))] lg:block xl:h-44">
+        {negocio.portada_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={negocio.portada_url} alt="" className="h-full w-full object-cover" />
+        )}
+      </div>
+      <header className="px-4 pt-6 pb-2 sm:px-5 lg:px-8 lg:pt-6">
+        <div className="flex items-start justify-between gap-4 border-b border-borde pb-4">
+          <div className="flex min-w-0 flex-1 flex-row-reverse items-start justify-between gap-3 sm:flex-row sm:items-center sm:justify-start sm:gap-4">
+            <Insignia nombre={negocio.nombre} logo={negocio.logo_url} />
+            <div className="min-w-0">
+            <h1 className="font-display text-[29px] leading-tight text-(--acento-texto) sm:text-3xl lg:text-[40px]">{negocio.nombre}</h1>
             {negocio.descripcion && <p className="mt-1.5 text-[13px] text-muted">{negocio.descripcion}</p>}
             {estado ? (
               <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
@@ -109,17 +115,24 @@ export default async function MenuPage({ params }: Props) {
             ) : (
               negocio.horario && <p className="mt-1.5 text-[13px] text-muted">{negocio.horario}</p>
             )}
+            </div>
           </div>
-          <Insignia nombre={negocio.nombre} logo={negocio.logo_url} />
+          {negocio.tasa_bs > 0 && <p className="hidden pt-2 text-right text-xs text-muted tabular-nums sm:block">Tasa del día<br />{formatBs(negocio.tasa_bs)} por $1</p>}
         </div>
         {negocio.tasa_bs > 0 && (
-          <p className="mt-3 text-xs text-muted tabular-nums">Tasa del día: {formatBs(negocio.tasa_bs)} por $1</p>
+          <p className="mt-3 text-xs text-muted tabular-nums sm:hidden">Tasa del día: {formatBs(negocio.tasa_bs)} por $1</p>
         )}
       </header>
-
-      {categoriasConProductos.length + (sinCategoria.length > 0 ? 1 : 0) > 1 && (
-        <TabsCategorias categorias={[...categoriasConProductos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(sinCategoria.length ? [{ id: "otros", nombre: "Otros" }] : [])]} />
-      )}
+      <div
+        data-portada-movil
+        aria-hidden="true"
+        className="mx-4 mt-2 mb-1 aspect-[2.8/1] overflow-hidden rounded-[20px] bg-[color-mix(in_srgb,var(--acento)_12%,var(--background))] sm:mx-5 lg:hidden"
+      >
+        {negocio.portada_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={negocio.portada_url} alt="" className="h-full w-full object-cover" />
+        )}
+      </div>
 
       <MenuPedido
         negocio={{

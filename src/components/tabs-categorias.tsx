@@ -34,7 +34,7 @@ export function TabsCategorias({ categorias }: { categorias: { id: string; nombr
     <nav
       ref={barra}
       aria-label="Categorías"
-      className="sticky top-0 z-10 flex gap-2 overflow-x-auto bg-background/95 px-5 py-3 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="sticky top-0 z-10 flex gap-2 overflow-x-auto bg-background/95 px-5 py-3 backdrop-blur lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {categorias.map((c) => (
         <a
@@ -45,7 +45,7 @@ export function TabsCategorias({ categorias }: { categorias: { id: string; nombr
           href={`#cat-${c.id}`}
           onClick={() => setActiva(c.id)}
           aria-current={activa === c.id ? "true" : undefined}
-          className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors ${
+          className={`shrink-0 rounded-full border px-5 py-2.5 text-[13px] font-semibold transition-colors lg:px-6 ${
             activa === c.id ? "border-(--acento) bg-(--acento) text-(--sobre-acento)" : "border-borde bg-card text-foreground"
           }`}
         >

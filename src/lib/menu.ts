@@ -5,7 +5,7 @@ import type { Categoria, Menu, Negocio, Producto } from "@/types/menu";
 
 // Con la clave pública hay que pedir columnas explícitas (no select('*')): ver 0002_rls.sql.
 const COLUMNAS_NEGOCIO =
-  "id, slug, nombre, descripcion, tipo, logo_url, color, telefono_whatsapp, horario, tasa_bs, activo";
+  "id, slug, nombre, descripcion, tipo, logo_url, portada_url, color, telefono_whatsapp, horario, tasa_bs, activo";
 const COLUMNAS_CATEGORIA = "id, nombre, orden";
 const COLUMNAS_PRODUCTO =
   "id, categoria_id, nombre, descripcion, precio_usd, disponible, foto_url, orden";

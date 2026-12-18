@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { guardarPedidoWeb } from "@/app/[slug]/actions";
 import { Cantidad, Miniatura, ProductoCard } from "@/components/producto-card";
+import { TabsCategorias } from "@/components/tabs-categorias";
 import {
   cantidadTotal,
   construirMensaje,
@@ -36,6 +37,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const [grupoActivo, setGrupoActivo] = useState<GrupoMenu | null>(null);
   const [opcion, setOpcion] = useState("");
   const [cantidadOpcion, setCantidadOpcion] = useState(1);
+  const [busqueda, setBusqueda] = useState("");
   const [datos, setDatos] = useState<DatosPedido>({
     nombre: "",
     entrega: "retiro",
@@ -51,6 +53,14 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const gruposValidos = grupos.filter((g) => g.opciones.length >= 2 && g.opciones.every((o) => porId.has(o.producto_id)) && new Set(g.opciones.map((o) => porId.get(o.producto_id)?.categoria_id)).size === 1);
   const grupoPorProducto = new Map(gruposValidos.flatMap((g) => g.opciones.map((o) => [o.producto_id, g] as const)));
   const nombres = Object.fromEntries(gruposValidos.flatMap((g) => g.opciones.map((o) => [o.producto_id, `${g.nombre} · ${o.etiqueta}`])));
+  const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termino = normalizar(busqueda.trim());
+  const coincide = (p: Producto) => {
+    const grupo = grupoPorProducto.get(p.id);
+    return !termino || normalizar([p.nombre, p.descripcion ?? "", grupo?.nombre ?? "", ...(grupo?.opciones.map((o) => `${o.etiqueta} ${porId.get(o.producto_id)?.nombre ?? ""}`) ?? [])].join(" ")).includes(termino);
+  };
+  const categoriasVisibles = categoriasConProductos.map((c) => ({ ...c, productos: c.productos.filter(coincide) })).filter((c) => c.productos.length > 0);
+  const otrosVisibles = sinCategoria.filter(coincide);
   const lineas = lineasDelCarrito(carrito, todos);
   const total = totalUsd(lineas);
   const envio = datos.entrega === "domicilio" && delivery.modo === "tarifa" ? delivery.tarifa : null;
@@ -100,7 +110,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   }
 
   const lista = (productos: Producto[]) => (
-    <ul className="space-y-2.5">
+    <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
       {productos.map((p) => {
         const grupo = grupoPorProducto.get(p.id);
         if (grupo) {
@@ -127,22 +137,50 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
 
   return (
     <>
-      <main className={`px-5 ${lineas.length > 0 ? "pb-36" : "pb-16"}`}>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,390px)] lg:items-start lg:gap-7 lg:px-8">
+      <div className="min-w-0">
+      <div className="px-4 pt-2 sm:px-5 lg:px-0"><label className="sr-only" htmlFor="buscar-platos">Buscar productos</label><input id="buscar-platos" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar productos" className="w-full rounded-xl border border-borde bg-card px-4 py-2.5 text-base outline-none focus-visible:border-(--acento) focus-visible:ring-2 focus-visible:ring-(--acento)" /></div>
+      {categoriasConProductos.length + (sinCategoria.length > 0 ? 1 : 0) > 1 && (
+        !termino && <TabsCategorias categorias={[...categoriasConProductos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(sinCategoria.length ? [{ id: "otros", nombre: "Otros" }] : [])]} />
+      )}
+      <main className={`px-4 sm:px-5 lg:px-0 ${lineas.length > 0 ? "pb-36 lg:pb-16" : "pb-16"}`}>
         {todos.length === 0 && <p className="py-16 text-center text-muted">Este menú todavía no tiene productos.</p>}
+        {todos.length > 0 && categoriasVisibles.length === 0 && otrosVisibles.length === 0 && <p className="py-12 text-center text-muted">No encontramos productos con esa búsqueda.</p>}
 
-        {categoriasConProductos.map((c) => (
+        {categoriasVisibles.map((c) => (
           <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-16 pt-4">
-            <h2 className="mb-2 mt-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted">{c.nombre}</h2>
+            <h2 className="mb-3 mt-2 font-display text-xl font-semibold sm:text-2xl">{c.nombre}</h2>
             {lista(c.productos)}
           </section>
         ))}
 
-        {sinCategoria.length > 0 && <section id="cat-otros" className="scroll-mt-16 pt-6"><h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-muted">Otros</h2>{lista(sinCategoria)}</section>}
+        {otrosVisibles.length > 0 && <section id="cat-otros" className="scroll-mt-16 pt-6"><h2 className="mb-3 font-display text-xl font-semibold sm:text-2xl">Otros</h2>{lista(otrosVisibles)}</section>}
         {pie}
       </main>
+      </div>
+
+      <aside aria-label="Tu pedido" className="sticky top-5 hidden rounded-2xl border border-borde bg-card p-5 lg:block">
+        <h2 className="font-display text-3xl font-semibold">Tu pedido</h2>
+        {lineas.length === 0 ? (
+          <p className="mt-5 rounded-xl bg-surface p-4 text-sm text-muted">Elige tus productos para comenzar tu pedido.</p>
+        ) : (
+          <>
+            <fieldset className="mt-5"><legend className="sr-only">¿Cómo recibes tu pedido?</legend><div className={`grid gap-2 ${soloRetiro ? "grid-cols-1" : "grid-cols-2"}`}>
+              {([['retiro', 'Retiro'], ['domicilio', 'Delivery']] as const).filter(([v]) => !soloRetiro || v === 'retiro').map(([v, texto]) => <label key={v} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${datos.entrega === v ? 'border-(--acento) bg-(--acento) text-(--sobre-acento)' : 'border-borde'}`}><input className="accent-(--acento)" type="radio" name="entrega-lateral" checked={datos.entrega === v} onChange={() => setDatos({ ...datos, entrega: v })} />{texto}</label>)}
+            </div></fieldset>
+            <ul className="mt-5 divide-y divide-borde">{lineas.map((l) => <li key={l.producto.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="font-display text-base font-semibold">{nombres[l.producto.id] ?? l.producto.nombre}</p><div className="mt-2"><Cantidad nombre={l.producto.nombre} cantidad={l.cantidad} onCambiar={(d) => cambiar(l.producto.id, d)} compacto /></div></div><span className="shrink-0 font-semibold tabular-nums">{formatUsd(l.subtotalUsd)}</span></li>)}</ul>
+            {datos.entrega === 'domicilio' && <p className="flex justify-between gap-2 border-t border-borde pt-3 text-sm text-muted"><span>Delivery</span><span>{envio !== null ? formatUsd(envio) : 'Por confirmar'}</span></p>}
+            <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-borde pt-4"><span className="font-display text-xl font-semibold">Total</span><span className="text-right"><span className="block font-display text-2xl font-semibold tabular-nums">{formatUsd(totalConEnvio)}</span>{tasa > 0 && <span className="text-xs text-muted">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}</span></div>
+            {datos.entrega === 'domicilio' && envio === null && <p className="mt-2 text-xs text-muted">El costo de delivery será confirmado por el local.</p>}
+            <button type="button" onClick={abrirPedido} className="mt-5 w-full rounded-xl bg-(--acento) px-4 py-4 font-semibold text-(--sobre-acento)">Continuar con WhatsApp</button>
+            <p className="mt-3 text-center text-xs text-muted">El negocio confirma por WhatsApp.</p>
+          </>
+        )}
+      </aside>
+      </div>
 
       {lineas.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-borde bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgb(36_32_27/0.06)]">
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-borde bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgb(36_32_27/0.06)] lg:hidden">
           <button
             type="button"
             onClick={abrirPedido}

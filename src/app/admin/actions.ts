@@ -54,7 +54,7 @@ async function borrarArchivo(supabase: Cliente, ruta: string | null) {
 
 // Revisa el archivo de verdad (tamaño y formato por los primeros bytes) y lo sube a la carpeta del
 // local con un nombre único. Devuelve la ruta y la URL pública.
-async function subirImagen(supabase: Cliente, negocioId: string, datos: FormData) {
+async function subirImagen(supabase: Cliente, negocioId: string, datos: FormData, prefijo = "") {
   const archivo = datos.get("archivo");
   if (!(archivo instanceof File) || archivo.size === 0) throw new ErrorValidacion("Elige una imagen.");
   if (archivo.size > MAX_BYTES_IMAGEN) {
@@ -64,7 +64,7 @@ async function subirImagen(supabase: Cliente, negocioId: string, datos: FormData
   const formato = detectarFormato(bytes);
   if (!formato) throw new ErrorValidacion("Ese archivo no es una imagen válida (usa JPG, PNG o WebP).");
 
-  const ruta = `${negocioId}/${randomUUID()}.${formato === "jpeg" ? "jpg" : formato}`;
+  const ruta = `${negocioId}/${prefijo}${randomUUID()}.${formato === "jpeg" ? "jpg" : formato}`;
   const { error } = await supabase.storage
     .from(BUCKET)
     .upload(ruta, bytes, { contentType: MIME[formato], cacheControl: "31536000", upsert: false });
@@ -149,6 +149,38 @@ export async function quitarLogo(datos: FormData) {
   if (data?.length) await borrarArchivo(supabase, rutaDesdeUrl(previo?.logo_url as string | null, negocioId));
   publicar();
 }
+// Actualiza solo la portada que se leyó al iniciar, para no pisar otro cambio concurrente.
+async function cambiarPortada(datos: FormData, subir: boolean): Promise<Estado> {
+  return conValidacion(async () => {
+    const { supabase, negocioId } = await requerirNegocio(datos);
+    const { data: previo, error: errorLectura } = await supabase
+      .from("negocios").select("portada_url").eq("id", negocioId).single();
+    if (errorLectura || !previo) throw new ErrorValidacion("No se pudo consultar la portada del local.");
+
+    const nueva = subir ? await subirImagen(supabase, negocioId, datos, "portada-") : null;
+    const anterior = previo.portada_url as string | null;
+    const cambio = supabase.from("negocios").update({ portada_url: nueva?.url ?? null }).eq("id", negocioId);
+    const { data, error } = await (anterior ? cambio.eq("portada_url", anterior) : cambio.is("portada_url", null)).select("id");
+    if (error || !data?.length) {
+      await borrarArchivo(supabase, nueva?.ruta ?? null);
+      throw new ErrorValidacion("No se pudo guardar el cambio. Recarga la página e inténtalo de nuevo.");
+    }
+
+    const ruta = rutaDesdeUrl(anterior, negocioId);
+    if (ruta?.startsWith(`${negocioId}/portada-`)) await borrarArchivo(supabase, ruta);
+    publicar();
+    return { ok: subir ? "Portada guardada." : "Portada quitada." };
+  });
+}
+
+export async function subirPortada(datos: FormData): Promise<Estado> {
+  return cambiarPortada(datos, true);
+}
+
+export async function quitarPortada(_previo: Estado, datos: FormData): Promise<Estado> {
+  return cambiarPortada(datos, false);
+}
+
 type FilaOrden = { id: string; orden: number };
 
 // Intercambia la posición de una fila con su vecina dentro de su grupo. Las posiciones son

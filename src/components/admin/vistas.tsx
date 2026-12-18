@@ -11,8 +11,10 @@ import {
   eliminarGrupoMenu,
   moverCategoria,
   quitarLogo,
+  quitarPortada,
   renombrarCategoria,
   subirLogo,
+  subirPortada,
 } from "@/app/admin/actions";
 import type { ReactNode } from "react";
 import { Icono, type NombreIcono } from "@/components/iconos";
@@ -306,7 +308,7 @@ export function VistaConfiguracion({ panel, asistente, contexto }: { panel: Pane
       </Editable>
 
       <div className="mt-5 space-y-3">
-        <SeccionConfiguracion titulo="Logo y color" descripcion="Personaliza la apariencia de tu menú." icono="ajustes">
+        <SeccionConfiguracion titulo="Logo, portada y color" descripcion="Personaliza la apariencia de tu menú." icono="ajustes">
           <Editable panel={panel} contexto={contexto}>
             <div className="space-y-5">
               <div className="flex flex-wrap items-center gap-4">
@@ -319,7 +321,26 @@ export function VistaConfiguracion({ panel, asistente, contexto }: { panel: Pane
                   {negocio.logo_url && <form action={quitarLogo}><CampoNegocio id={negocio.id} /><Boton variante="suave">Quitar logo</Boton></form>}
                 </div>
               </div>
-              <FormAccion accion={actualizarColor} conservar className="space-y-3">
+              <section aria-labelledby="titulo-portada" className="space-y-3 border-t border-line pt-4">
+                <div>
+                  <h3 id="titulo-portada" className="font-semibold">Foto de portada</h3>
+                  <p className="text-sm text-ink-muted">Se muestra arriba en el menú público. Usa una foto horizontal con lo más importante en el centro.</p>
+                </div>
+                {negocio.portada_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={negocio.portada_url} alt="Portada actual" className="aspect-[2.8/1] w-full max-w-lg rounded-xl object-cover" />
+                )}
+                <div className="flex flex-wrap items-start gap-2">
+                  <SubirImagen accion={subirPortada} campos={{ negocio: negocio.id }} lado={1440} proporcion={2.8} texto={negocio.portada_url ? "Cambiar portada" : "Subir portada"} />
+                  {negocio.portada_url && (
+                    <FormAccion accion={quitarPortada}>
+                      <CampoNegocio id={negocio.id} />
+                      <Boton variante="suave" tamano="compacto">Quitar portada</Boton>
+                    </FormAccion>
+                  )}
+                </div>
+              </section>
+              <FormAccion accion={actualizarColor} conservar className="space-y-3 border-t border-line pt-4">
                 <CampoNegocio id={negocio.id} />
                 <div className="text-sm font-semibold">Color del menú<CampoColor inicial={negocio.color} defecto={ACENTO_POR_DEFECTO} /></div>
                 <Boton>Guardar color</Boton>
