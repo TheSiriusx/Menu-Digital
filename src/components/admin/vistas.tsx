@@ -102,6 +102,10 @@ export function VistaMenu({ panel, contexto, grupos }: { panel: Panel; contexto:
               </details>
             </section>
 
+            <section className={tarjeta}>
+              <AgruparProductos negocioId={negocio.id} categorias={categorias} candidatos={productos.filter((p) => !grupoPorProducto.has(p.id))} />
+            </section>
+
             <section aria-labelledby="lista" className="space-y-4">
               <h2 id="lista" className="text-lg font-semibold">Productos</h2>
               {gruposCategorias.length === 0 && <EstadoVacio forma="sonrisa" texto="Todavía no hay productos." />}
@@ -152,11 +156,6 @@ export function VistaMenu({ panel, contexto, grupos }: { panel: Panel; contexto:
           </div>
 
           <aside className="space-y-6" aria-label="Categorías">
-            <section className={tarjeta}>
-              <h2 className="text-lg font-semibold">Tamaños y variantes</h2>
-              <p className="mt-1 text-sm text-ink-muted">Agrupa productos de la misma categoría. Cada opción conserva su precio y producto.</p>
-              <AgruparProductos negocioId={negocio.id} candidatos={productos.filter((p) => !grupoPorProducto.has(p.id))} />
-            </section>
             <section aria-labelledby="nueva" className={tarjeta}>
               <h2 id="nueva" className="text-lg font-semibold">Nueva categoría</h2>
               <FormAccion accion={crearCategoria} className="mt-2 flex flex-wrap items-center gap-2">
