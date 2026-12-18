@@ -90,7 +90,7 @@ export function MarcoPanel({ etiqueta, pestanas, children }: { etiqueta: string;
 
 export function pestanasDe(base: string, slug: string | null): PestanaPanel[] {
   return [
-    { href: base, texto: "Dashboard", icono: "dashboard", exacto: true },
+    { href: base, texto: "Resumen", icono: "dashboard", exacto: true },
     { href: `${base}/menu`, texto: "Editar menú", icono: "menu" },
     { href: `${base}/pedidos`, texto: "Pedidos", icono: "pedidos" },
     { href: `${base}/clientes`, texto: "Clientes", icono: "clientes" },

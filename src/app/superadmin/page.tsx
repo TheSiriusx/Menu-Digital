@@ -7,7 +7,6 @@ import {
   botonSecundario,
   Indicadores,
   PanelNuevoLocal,
-  TarjetaAgregar,
   TarjetaLocal,
   type LocalSa,
   type MetricasLocal,
@@ -49,7 +48,6 @@ export default async function Locales() {
       <EncabezadoPagina
         titulo="Locales"
         etiqueta={`${locales.length} registrado${locales.length === 1 ? "" : "s"}`}
-        descripcion="Administra los locales, sus menús, la asignación de dueños y la vinculación con WhatsApp."
         acciones={
           <>
             <Link href="/superadmin/reporte" prefetch={false} className={botonSecundario}>
@@ -62,19 +60,23 @@ export default async function Locales() {
       />
 
       <PanelNuevoLocal />
-      <Indicadores locales={locales} />
 
-      <FiltroLocales>
+      <FiltroLocales total={locales.length}>
         <ul aria-label="Lista de locales" className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6 group-data-[vista=lista]/locales:lg:grid-cols-1">
           {locales.map((l) => (
             <TarjetaLocal key={l.id} local={l} hoy={hoyPorLocal.get(l.id) ?? null} semana={semanaPorLocal.get(l.id) ?? null} />
           ))}
-          <TarjetaAgregar />
         </ul>
         <div data-sin-resultados hidden className="rounded-brand border border-dashed border-line p-4">
-          <EstadoVacio forma="sonrisa" texto="Ningún local coincide con la búsqueda." />
+          <EstadoVacio forma="sonrisa" texto={locales.length ? "Ningún local coincide con los filtros." : "Todavía no hay locales. Usa Nuevo local para crear el primero."} />
         </div>
       </FiltroLocales>
+      {locales.length > 0 && (
+        <details className="mt-6 rounded-brand border border-line bg-surface-200 p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-ink">Resumen de locales</summary>
+          <div className="mt-4"><Indicadores locales={locales} /></div>
+        </details>
+      )}
     </>
   );
 }

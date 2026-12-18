@@ -36,7 +36,7 @@ const ESTADOS = [
 
 // Buscador, filtro por estado y vista tarjetas/lista. Las tarjetas las pinta el servidor: aquí solo se ocultan
 // las que no coinciden (por sus atributos data-buscar y data-filtros) y se cambia la grilla.
-export function FiltroLocales({ children }: { children: ReactNode }) {
+export function FiltroLocales({ children, total }: { children: ReactNode; total: number }) {
   const [texto, setTexto] = useState("");
   const [estado, setEstado] = useState("todos");
   const [vista, setVista] = useState<"tarjetas" | "lista">("tarjetas");
@@ -54,9 +54,9 @@ export function FiltroLocales({ children }: { children: ReactNode }) {
     });
     const vacio = raiz.querySelector<HTMLElement>("[data-sin-resultados]");
     if (vacio) vacio.hidden = visibles > 0;
-    const agregar = raiz.querySelector<HTMLElement>("[data-agregar]");
-    if (agregar) agregar.hidden = q !== "" || estado !== "todos";
-  }, [texto, estado]);
+    const contador = raiz.querySelector<HTMLElement>("[data-coincidencias]");
+    if (contador) contador.textContent = `${visibles} de ${total} ${total === 1 ? "local" : "locales"}`;
+  }, [texto, estado, total, children]);
 
   const botonVista = (v: "tarjetas" | "lista", titulo: string, icono: "cuadricula" | "lista") => (
     <button
@@ -65,7 +65,7 @@ export function FiltroLocales({ children }: { children: ReactNode }) {
       aria-label={titulo}
       aria-pressed={vista === v}
       onClick={() => setVista(v)}
-      className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${vista === v ? "bg-brand text-accent" : "text-ink-muted hover:text-ink"}`}
+      className={`flex h-11 w-11 items-center justify-center rounded-md transition-colors ${vista === v ? "bg-brand text-accent" : "text-ink-muted hover:text-ink"}`}
     >
       <Icono nombre={icono} tamano={18} />
     </button>
@@ -103,6 +103,15 @@ export function FiltroLocales({ children }: { children: ReactNode }) {
           </div>
         </div>
       </div>
+      {(texto || estado !== "todos") && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
+          <p role="status" data-coincidencias />
+          <button type="button" className="min-h-11 rounded-lg px-3 font-semibold text-brand-text hover:bg-surface-200" onClick={() => {
+            setTexto("");
+            setEstado("todos");
+          }}>Limpiar filtros</button>
+        </div>
+      )}
       <div data-vista={vista} className="group/locales">{children}</div>
     </div>
   );

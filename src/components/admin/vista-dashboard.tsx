@@ -39,25 +39,29 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
   return (
     <main>
       <AvisoPausa panel={panel} contexto={contexto} />
-      <Titulo descripcion="Cuentan como venta los pedidos confirmados, pagados, listos y entregados. Los días son de hora de Venezuela.">
-        {contexto.superadmin ? "Dashboard" : `Buen día, ${panel.negocio.nombre}`}
-      </Titulo>
+      <Titulo>{contexto.superadmin ? "Resumen" : panel.negocio.nombre}</Titulo>
 
-      <section aria-label="Resumen de ventas" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-labelledby="pedidos-por-atender" className={`${tarjeta} mb-5 flex flex-wrap items-center justify-between gap-4`}>
+        <div>
+          <h2 id="pedidos-por-atender" className="font-display text-lg font-semibold">
+            {pedidosNuevos > 0 ? `${pedidosNuevos} ${pedidosNuevos === 1 ? "pedido por atender" : "pedidos por atender"}` : "Sin pedidos pendientes"}
+          </h2>
+          {pedidosNuevos > 0 && <p className="mt-1 text-sm text-ink-muted">Revisa los pedidos nuevos antes de confirmarlos.</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`${contexto.base}/pedidos${pedidosNuevos > 0 ? "?estado=nuevo" : ""}`} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-accent hover:bg-deep">
+            {pedidosNuevos > 0 ? "Revisar pedidos" : "Ver pedidos"}
+          </Link>
+          <Link href={`${contexto.base}/menu`} className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:bg-surface-100">
+            Editar menú
+          </Link>
+        </div>
+      </section>
+
+      <section aria-label="Resumen de ventas" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Kpi id="hoy" titulo="Ventas hoy" t={kpis.hoy} />
         <Kpi id="siete" titulo="Últimos 7 días" t={kpis.sieteDias} />
         <Kpi id="treinta" titulo="Últimos 30 días" t={kpis.treintaDias} />
-        <div className={tarjeta} data-kpi="nuevos">
-          <p className={etiquetaKpi}>Por atender</p>
-          <p className="mt-2 font-display text-[26px] font-semibold leading-none tabular-nums">{pedidosNuevos}</p>
-          {pedidosNuevos > 0 ? (
-            <Link href={`${contexto.base}/pedidos?estado=nuevo`} className="mt-2 block text-xs font-semibold text-brand-text">
-              {pedidosNuevos} {pedidosNuevos === 1 ? "pedido nuevo" : "pedidos nuevos"} por revisar →
-            </Link>
-          ) : (
-            <p className="mt-2 text-xs text-ink-muted">Nada pendiente</p>
-          )}
-        </div>
       </section>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
@@ -125,7 +129,10 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
 
       <section aria-labelledby="ventas" className={`${tarjeta} mt-6`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="ventas" className="text-[14.5px] font-semibold">Ventas</h2>
+          <div>
+            <h2 id="ventas" className="text-[14.5px] font-semibold">Ventas</h2>
+            <p className="mt-1 text-xs text-ink-muted">Pedidos confirmados, pagados, listos y entregados. Fechas en hora de Venezuela.</p>
+          </div>
           <nav aria-label="Periodo del gráfico" className="flex gap-1.5">
             {VISTAS.map((v) => (
               <Link key={v.vista} href={enlace(v.vista, topDias)} aria-current={v.vista === vista ? "true" : undefined} className={chip(v.vista === vista)}>

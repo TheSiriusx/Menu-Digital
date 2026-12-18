@@ -146,20 +146,6 @@ export function PanelNuevoLocal() {
   );
 }
 
-export function TarjetaAgregar() {
-  return (
-    <li data-agregar className="list-none">
-      <AbrirNuevoLocal className="group flex h-full min-h-[260px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-100/60 p-8 text-center transition-all hover:border-brand hover:bg-surface-200 hover:shadow-(--sombra-2)">
-        <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-brand-sm bg-brand text-accent transition-transform group-hover:scale-110">
-          <Icono nombre="tiendaMas" tamano={28} />
-        </span>
-        <span className="font-display text-[16px] font-semibold">Agregar un nuevo local</span>
-        <span className="mt-1.5 max-w-xs text-[13px] text-ink-muted">Crea su menú con enlace propio, su QR y su cuenta de WhatsApp.</span>
-      </AbrirNuevoLocal>
-    </li>
-  );
-}
-
 // ---------------------------------------------------------------- tarjeta de cada local
 function Bloque({ icono, tono = "acento", titulo, children, accion, aviso = false }: { icono: NombreIcono; tono?: "acento" | "exito"; titulo: string; children: ReactNode; accion?: ReactNode; aviso?: boolean }) {
   return (
@@ -238,52 +224,9 @@ export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: M
           </div>
         </div>
 
-        <div className="mt-5 grid gap-3 md:grid-cols-2">
-          <Bloque icono="libro" titulo="Menú">
-            <p className="text-[13.5px] font-semibold">{l.productos} producto{l.productos === 1 ? "" : "s"}</p>
-          </Bloque>
-          <Bloque
-            icono="chat"
-            tono={l.instancia ? "exito" : "acento"}
-            titulo="Canal de WhatsApp"
-            aviso={!l.instancia}
-          >
-            <p className="truncate text-[13.5px] font-semibold" data-whatsapp={l.instancia ? "listo" : "pendiente"}>
-              {l.instancia ?? "Pendiente"}
-            </p>
-            <p className={`mt-0.5 flex items-center gap-1 text-xs ${l.instancia ? "text-brand-text" : "text-ink"}`}>
-              <Icono nombre={l.instancia ? "check" : "alerta"} tamano={13} />
-              {l.instancia ? "Cuenta creada" : "Falta crear la cuenta"}
-            </p>
-          </Bloque>
-          <div className="md:col-span-2">
-            <Bloque
-              icono="persona"
-              titulo="Dueño"
-              aviso={l.duenos.length === 0}
-            >
-              {l.duenos.length > 0 ? (
-                <p className="text-[13.5px] font-semibold break-all">{l.duenos.join(", ")}</p>
-              ) : (
-                <p className="flex items-center gap-1 text-[13.5px] font-semibold text-brand-text">
-                  <Icono nombre="alerta" tamano={14} />
-                  Sin vincular todavía
-                </p>
-              )}
-            </Bloque>
-          </div>
-        </div>
-
-        {/* Métricas reales: hoy y, el tiempo de respuesta, de los últimos 7 días */}
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-line px-2 py-3">
-          <Cifra icono="ojo" titulo="Visitas hoy" valor={hoy ? String(hoy.visitas) : null} />
-          <Cifra icono="enviar" titulo="Pedidos WhatsApp hoy" valor={hoy ? String(hoy.pedidos) : null} />
-          <Cifra icono="reloj" titulo="Respuesta (7 días)" valor={respuesta} />
-        </div>
-
         <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <Link href={`/superadmin/locales/${l.slug}`} className={`${botonPrimario} sm:flex-1`}>
-            Administrar menú
+          <Link href={`/superadmin/locales/${l.slug}`} className={botonPrimario}>
+            Abrir panel
             <Icono nombre="flecha" tamano={16} />
           </Link>
           <Link href={`/${l.slug}`} target="_blank" rel="noopener noreferrer" className={botonSecundario}>
@@ -291,6 +234,54 @@ export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: M
             Ver carta online
           </Link>
         </div>
+
+        <details className="mt-4 rounded-xl border border-line">
+          <summary className="cursor-pointer px-4 py-3 text-[13px] font-semibold">Detalles del local</summary>
+          <div className="px-3 pb-3">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Bloque icono="libro" titulo="Menú">
+                <p className="text-[13.5px] font-semibold">{l.productos} producto{l.productos === 1 ? "" : "s"}</p>
+              </Bloque>
+              <Bloque
+                icono="chat"
+                tono={l.instancia ? "exito" : "acento"}
+                titulo="Canal de WhatsApp"
+                aviso={!l.instancia}
+              >
+                <p className="truncate text-[13.5px] font-semibold" data-whatsapp={l.instancia ? "listo" : "pendiente"}>
+                  {l.instancia ?? "Pendiente"}
+                </p>
+                <p className={`mt-0.5 flex items-center gap-1 text-xs ${l.instancia ? "text-brand-text" : "text-ink"}`}>
+                  <Icono nombre={l.instancia ? "check" : "alerta"} tamano={13} />
+                  {l.instancia ? "Cuenta creada" : "Falta crear la cuenta"}
+                </p>
+              </Bloque>
+              <div className="md:col-span-2">
+                <Bloque
+                  icono="persona"
+                  titulo="Dueño"
+                  aviso={l.duenos.length === 0}
+                >
+                  {l.duenos.length > 0 ? (
+                    <p className="text-[13.5px] font-semibold break-all">{l.duenos.join(", ")}</p>
+                  ) : (
+                    <p className="flex items-center gap-1 text-[13.5px] font-semibold text-brand-text">
+                      <Icono nombre="alerta" tamano={14} />
+                      Sin vincular todavía
+                    </p>
+                  )}
+                </Bloque>
+              </div>
+            </div>
+
+            {/* Métricas reales: hoy y, el tiempo de respuesta, de los últimos 7 días */}
+            <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-line px-2 py-3">
+              <Cifra icono="ojo" titulo="Visitas hoy" valor={hoy ? String(hoy.visitas) : null} />
+              <Cifra icono="enviar" titulo="Pedidos WhatsApp hoy" valor={hoy ? String(hoy.pedidos) : null} />
+              <Cifra icono="reloj" titulo="Respuesta (7 días)" valor={respuesta} />
+            </div>
+          </div>
+        </details>
 
         {/* Gestión rápida: estado, WhatsApp y dueño (las mismas acciones de siempre) */}
         <details className="group/gestion mt-4 rounded-xl bg-surface-100">

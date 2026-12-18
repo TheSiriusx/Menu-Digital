@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export type Icono = "dashboard" | "menu" | "pedidos" | "clientes" | "configuracion" | "externo";
 export type PestanaPanel = { href: string; texto: string; icono?: Icono; exacto?: boolean; nuevaPestana?: boolean };
@@ -22,8 +22,18 @@ const ICONOS: Record<Icono, ReactNode> = {
 export function NavPanel({ etiqueta, pestanas, orientacion = "lateral" }: { etiqueta: string; pestanas: PestanaPanel[]; orientacion?: "lateral" | "horizontal" }) {
   const ruta = usePathname();
   const lateral = orientacion === "lateral";
+  const barra = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = barra.current;
+    const activo = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !activo || nav.scrollWidth <= nav.clientWidth) return;
+    const distancia = activo.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+    nav.scrollLeft += distancia - (nav.clientWidth - activo.offsetWidth) / 2;
+  }, [ruta]);
   return (
     <nav
+      ref={barra}
       aria-label={etiqueta}
       className={`-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${lateral ? "lg:mx-0 lg:flex-col lg:gap-[3px] lg:overflow-visible lg:px-0" : ""}`}
     >
@@ -36,7 +46,7 @@ export function NavPanel({ etiqueta, pestanas, orientacion = "lateral" }: { etiq
             target={p.nuevaPestana ? "_blank" : undefined}
             rel={p.nuevaPestana ? "noopener noreferrer" : undefined}
             aria-current={activa ? "page" : undefined}
-            className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-[13.5px] font-semibold transition-colors ${
+            className={`flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-[13.5px] font-semibold transition-colors ${
               activa ? "bg-brand text-accent" : "text-ink-muted hover:bg-surface-100 hover:text-ink"
             }`}
           >

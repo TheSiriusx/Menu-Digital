@@ -71,7 +71,7 @@ export function NavInferior({ locales }: { locales: number }) {
   );
 }
 
-const PESTANAS_LOCAL: Record<string, string> = { "": "Dashboard", menu: "Editar menú", pedidos: "Pedidos", clientes: "Clientes", configuracion: "Configuración" };
+const PESTANAS_LOCAL: Record<string, string> = { "": "Resumen", menu: "Editar menú", pedidos: "Pedidos", clientes: "Clientes", configuracion: "Configuración" };
 
 // Migas de pan de la barra superior, sacadas de la ruta.
 export function Migas() {
