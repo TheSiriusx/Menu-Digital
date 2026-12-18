@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type TouchEvent } from "react";
 import { guardarPedidoWeb } from "@/app/[slug]/actions";
 import { Cantidad, Miniatura, ProductoCard } from "@/components/producto-card";
 import { TabsCategorias } from "@/components/tabs-categorias";
@@ -28,6 +28,8 @@ type Props = {
   pie?: ReactNode; // va al final de la lista, por encima de la barra del pedido
 };
 
+const esMovil = () => !window.matchMedia("(min-width: 64rem)").matches;
+
 const campo =
   "mt-1.5 w-full rounded-[10px] border border-borde bg-background px-3.5 py-2.5 text-base font-normal outline-offset-0 focus-visible:border-(--acento) focus-visible:outline-2";
 
@@ -39,6 +41,9 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const [opcion, setOpcion] = useState("");
   const [cantidadOpcion, setCantidadOpcion] = useState(1);
   const [busqueda, setBusqueda] = useState("");
+  const [categoriaMovil, setCategoriaMovil] = useState("");
+  const inicioGesto = useRef<{ x: number; y: number } | null>(null);
+  const listadoMenu = useRef<HTMLElement>(null);
   const [datos, setDatos] = useState<DatosPedido>({
     nombre: "",
     entrega: "retiro",
@@ -48,6 +53,11 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const [enviando, setEnviando] = useState(false);
 
   const categoriasConProductos = categorias.filter((c) => c.productos.length > 0);
+  const pestañas = [
+    ...categoriasConProductos.map(({ id, nombre }) => ({ id, nombre })),
+    ...(sinCategoria.length ? [{ id: "otros", nombre: "Otros" }] : []),
+  ];
+  const activaMovil = pestañas.some(({ id }) => id === categoriaMovil) ? categoriaMovil : pestañas[0]?.id;
   const todos = [...categoriasConProductos.flatMap((c) => c.productos), ...sinCategoria];
   const porId = new Map(todos.map((p) => [p.id, p]));
   // Solo agrupar relaciones explícitas completas dentro de una misma categoría visible.
@@ -84,6 +94,53 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const cantidadDisponible = MAX_POR_PRODUCTO - (carrito[opcion] ?? 0);
   const totalVariante = varianteElegida ? (Math.round(varianteElegida.precio_usd * 100) * cantidadOpcion) / 100 : null;
   const fotoFicha = grupoActivo ? fotoGrupo(grupoActivo) : null;
+
+  useEffect(() => {
+    function recuperarCategoria() {
+      if (esMovil()) setCategoriaMovil(window.location.hash.replace(/^#cat-/, ""));
+    }
+    const inicio = requestAnimationFrame(recuperarCategoria);
+    window.addEventListener("hashchange", recuperarCategoria);
+    return () => {
+      cancelAnimationFrame(inicio);
+      window.removeEventListener("hashchange", recuperarCategoria);
+    };
+  }, []);
+
+  function seleccionarCategoria(id: string) {
+    setCategoriaMovil(id);
+    window.history.replaceState(window.history.state, "", `#cat-${id}`);
+    const listado = listadoMenu.current;
+    const barra = listado?.previousElementSibling;
+    if (listado && barra && listado.getBoundingClientRect().top < barra.getBoundingClientRect().bottom) {
+      window.scrollBy({ top: listado.getBoundingClientRect().top - barra.getBoundingClientRect().bottom, behavior: "instant" });
+    }
+  }
+
+  function empezarGesto(evento: TouchEvent<HTMLElement>) {
+    const punto = evento.touches[0];
+    inicioGesto.current = esMovil() && !termino && pestañas.length > 1 && evento.touches.length === 1
+      ? { x: punto.clientX, y: punto.clientY }
+      : null;
+  }
+
+  function terminarGesto(evento: TouchEvent<HTMLElement>) {
+    const inicio = inicioGesto.current;
+    inicioGesto.current = null;
+    if (!inicio || evento.touches.length > 0) return;
+    const punto = evento.changedTouches[0];
+    if (!punto) return;
+    const dx = punto.clientX - inicio.x;
+    const dy = punto.clientY - inicio.y;
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    const indice = pestañas.findIndex(({ id }) => id === activaMovil);
+    const siguiente = pestañas[indice + (dx < 0 ? 1 : -1)];
+    if (siguiente) seleccionarCategoria(siguiente.id);
+  }
+
+  function visibilidadCategoria(id: string) {
+    return !termino && id !== activaMovil ? "hidden lg:block" : "";
+  }
 
   // Si se quita el último producto con el pedido abierto, se cierra solo.
   useEffect(() => {
@@ -157,21 +214,27 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,390px)] lg:items-start lg:gap-7 lg:px-8">
       <div className="min-w-0">
       <div className="px-4 pt-2 sm:px-5 lg:px-0"><label className="sr-only" htmlFor="buscar-platos">Buscar productos</label><input id="buscar-platos" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar productos" className="w-full rounded-xl border border-borde bg-card px-4 py-2.5 text-base outline-none focus-visible:border-(--acento) focus-visible:ring-2 focus-visible:ring-(--acento)" /></div>
-      {categoriasConProductos.length + (sinCategoria.length > 0 ? 1 : 0) > 1 && (
-        !termino && <TabsCategorias categorias={[...categoriasConProductos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(sinCategoria.length ? [{ id: "otros", nombre: "Otros" }] : [])]} />
+      {!termino && pestañas.length > 1 && (
+        <TabsCategorias categorias={pestañas} activaMovil={activaMovil} onSeleccionMovil={seleccionarCategoria} />
       )}
-      <main className={`px-4 sm:px-5 lg:px-0 ${lineas.length > 0 ? "pb-36 lg:pb-16" : "pb-16"}`}>
+      <main
+        ref={listadoMenu}
+        onTouchStart={empezarGesto}
+        onTouchEnd={terminarGesto}
+        onTouchCancel={() => { inicioGesto.current = null; }}
+        className={`px-4 sm:px-5 lg:px-0 ${!termino && pestañas.length > 1 ? "max-lg:[touch-action:pan-y_pinch-zoom]" : ""} ${lineas.length > 0 ? "pb-36 lg:pb-16" : "pb-16"}`}
+      >
         {todos.length === 0 && <p className="py-16 text-center text-muted">Este menú todavía no tiene productos.</p>}
         {todos.length > 0 && categoriasVisibles.length === 0 && otrosVisibles.length === 0 && <p className="py-12 text-center text-muted">No encontramos productos con esa búsqueda.</p>}
 
         {categoriasVisibles.map((c) => (
-          <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-16 pt-4">
+          <section key={c.id} id={`cat-${c.id}`} className={`scroll-mt-16 pt-4 ${visibilidadCategoria(c.id)}`}>
             <h2 className="mb-3 mt-2 font-display text-xl font-semibold sm:text-2xl">{c.nombre}</h2>
             {lista(c.productos)}
           </section>
         ))}
 
-        {otrosVisibles.length > 0 && <section id="cat-otros" className="scroll-mt-16 pt-6"><h2 className="mb-3 font-display text-xl font-semibold sm:text-2xl">Otros</h2>{lista(otrosVisibles)}</section>}
+        {otrosVisibles.length > 0 && <section id="cat-otros" className={`scroll-mt-16 pt-6 ${visibilidadCategoria("otros")}`}><h2 className="mb-3 font-display text-xl font-semibold sm:text-2xl">Otros</h2>{lista(otrosVisibles)}</section>}
         {pie}
       </main>
       </div>
