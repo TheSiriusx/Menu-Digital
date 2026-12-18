@@ -47,35 +47,41 @@ export function TabsCategorias({ categorias, activaMovil, onSeleccionMovil }: {
   }, [activa]);
 
   return (
-    <nav
-      ref={barra}
-      aria-label="Categorías"
-      className="sticky top-0 z-10 flex gap-2 overflow-x-auto bg-background/95 px-5 py-3 backdrop-blur lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {categorias.map((c) => (
-        <a
-          key={c.id}
-          ref={(el) => {
-            if (el) botones.current.set(c.id, el);
-          }}
-          href={`#cat-${c.id}`}
-          onClick={(evento) => {
-            if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
-            if (window.matchMedia("(min-width: 64rem)").matches) {
-              setActivaEscritorio(c.id);
-            } else {
-              evento.preventDefault();
-              onSeleccionMovil(c.id);
-            }
-          }}
-          aria-current={activa === c.id ? "true" : undefined}
-          className={`shrink-0 rounded-full border px-5 py-2.5 text-[13px] font-semibold transition-colors lg:px-6 ${
-            activa === c.id ? "border-(--acento) bg-(--acento) text-(--sobre-acento)" : "border-borde bg-card text-foreground"
-          }`}
-        >
-          {c.nombre}
-        </a>
-      ))}
-    </nav>
+    <div className="sticky top-0 z-10 bg-background/95 backdrop-blur">
+      <nav
+        ref={barra}
+        aria-label="Categorías"
+        className="flex gap-2 overflow-x-auto px-5 pt-3 pb-1.5 lg:px-0 lg:pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {categorias.map((c) => (
+          <a
+            key={c.id}
+            ref={(el) => {
+              if (el) botones.current.set(c.id, el);
+            }}
+            href={`#cat-${c.id}`}
+            onClick={(evento) => {
+              if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+              if (window.matchMedia("(min-width: 64rem)").matches) {
+                setActivaEscritorio(c.id);
+              } else {
+                evento.preventDefault();
+                onSeleccionMovil(c.id);
+              }
+            }}
+            aria-current={activa === c.id ? "true" : undefined}
+            className={`shrink-0 rounded-full border px-5 py-2.5 text-[13px] font-semibold transition-colors lg:px-6 ${
+              activa === c.id ? "border-(--acento) bg-(--acento) text-(--sobre-acento)" : "border-borde bg-card text-foreground"
+            }`}
+          >
+            {c.nombre}
+          </a>
+        ))}
+      </nav>
+      <p className="flex items-center gap-1.5 px-5 pb-2 text-[11px] text-muted lg:hidden">
+        <span aria-hidden="true">↔</span>
+        Desliza sobre los platos para cambiar de categoría
+      </p>
+    </div>
   );
 }
