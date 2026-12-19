@@ -470,7 +470,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
 
           <div className="flex-1 space-y-2.5 overflow-y-auto px-5 pt-2 pb-5">
             <p className="text-xs text-muted lg:hidden">Desliza un producto a la izquierda para quitarlo.</p>
-            <ul className="space-y-2.5">
+            <ul>
               {lineas.map((l) => (
                 <LineaDeslizable
                   key={l.producto.id}
