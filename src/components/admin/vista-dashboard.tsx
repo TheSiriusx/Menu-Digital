@@ -6,6 +6,7 @@ import type { Panel } from "@/lib/admin";
 import { DIAS_TOP, type DatosDashboard, type Totales } from "@/lib/panel-datos";
 import { EstadoPedidoBadge } from "@/components/admin/estado-pedido";
 import { formatBs, formatUsd } from "@/lib/precios";
+import { Icono } from "@/components/iconos";
 import type { VistaVentas } from "@/lib/fechas";
 
 const VISTAS: { vista: VistaVentas; texto: string }[] = [
@@ -14,16 +15,15 @@ const VISTAS: { vista: VistaVentas; texto: string }[] = [
   { vista: "meses", texto: "Meses" },
 ];
 
-const etiquetaKpi = "text-[11.5px] font-semibold uppercase tracking-[0.05em] text-ink-muted";
 
 function Kpi({ titulo, t, id }: { titulo: string; t: Totales; id: string }) {
   return (
-    <div className={tarjeta} data-kpi={id}>
-      <p className={etiquetaKpi}>{titulo}</p>
-      <p className="mt-2 font-display text-[26px] font-semibold leading-none tabular-nums">{formatUsd(t.total_usd)}</p>
-      <p className="mt-2 text-xs text-ink-muted">
-        {formatBs(t.total_bs)} · {t.pedidos} {t.pedidos === 1 ? "pedido" : "pedidos"}
-      </p>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3" data-kpi={id}>
+      <div>
+        <p className="text-sm font-semibold">{titulo}</p>
+        <p className="mt-1 text-xs text-ink-muted">{formatBs(t.total_bs)} · {t.pedidos} {t.pedidos === 1 ? "pedido" : "pedidos"}</p>
+      </div>
+      <p className="font-display text-lg font-semibold tabular-nums">{formatUsd(t.total_usd)}</p>
     </div>
   );
 }
@@ -39,35 +39,32 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
   return (
     <main>
       <AvisoPausa panel={panel} contexto={contexto} />
-      <Titulo>{contexto.superadmin ? "Resumen" : panel.negocio.nombre}</Titulo>
+      <Titulo>Resumen</Titulo>
 
-      <section aria-labelledby="pedidos-por-atender" className={`${tarjeta} mb-5 flex flex-wrap items-center justify-between gap-4`}>
-        <div>
-          <h2 id="pedidos-por-atender" className="font-display text-lg font-semibold">
+      <section aria-labelledby="pedidos-por-atender" className="panel-entrada mb-6 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-linear-to-br from-surface-200 to-brand/12 p-5 sm:p-7">
+        <div className="flex items-center gap-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-accent" aria-hidden="true"><Icono nombre="cubiertos" /></span>
+          <div>
+          <h2 id="pedidos-por-atender" className="font-display text-xl font-semibold sm:text-2xl">
             {pedidosNuevos > 0 ? `${pedidosNuevos} ${pedidosNuevos === 1 ? "pedido por atender" : "pedidos por atender"}` : "Sin pedidos pendientes"}
           </h2>
           {pedidosNuevos > 0 && <p className="mt-1 text-sm text-ink-muted">Revisa los pedidos nuevos antes de confirmarlos.</p>}
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`${contexto.base}/pedidos${pedidosNuevos > 0 ? "?estado=nuevo" : ""}`} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-accent hover:bg-deep">
+          <Link href={`${contexto.base}/pedidos${pedidosNuevos > 0 ? "?estado=nuevo" : ""}`} className="panel-accion inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-accent hover:bg-deep">
             {pedidosNuevos > 0 ? "Revisar pedidos" : "Ver pedidos"}
           </Link>
-          <Link href={`${contexto.base}/menu`} className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:bg-surface-100">
+          <Link href={`${contexto.base}/menu`} className="panel-accion inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:bg-surface-100">
             Editar menú
           </Link>
         </div>
       </section>
 
-      <section aria-label="Resumen de ventas" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Kpi id="hoy" titulo="Ventas hoy" t={kpis.hoy} />
-        <Kpi id="siete" titulo="Últimos 7 días" t={kpis.sieteDias} />
-        <Kpi id="treinta" titulo="Últimos 30 días" t={kpis.treintaDias} />
-      </section>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
+      <div className="panel-entrada grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(290px,0.44fr)]">
         <section aria-labelledby="recientes" className={tarjeta}>
           <div className="flex items-center justify-between gap-2">
-            <h2 id="recientes" className="text-[14.5px] font-semibold">Pedidos recientes</h2>
+            <h2 id="recientes" className="font-display text-lg font-semibold">Pedidos recientes</h2>
             <Link href={`${contexto.base}/pedidos`} className="text-xs font-semibold text-brand-text">Ver todos →</Link>
           </div>
           {recientes.length === 0 ? (
@@ -98,6 +95,17 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
           )}
         </section>
 
+        <section aria-labelledby="resumen-ventas" className={tarjeta}>
+          <h2 id="resumen-ventas" className="font-display text-lg font-semibold">Resumen de ventas</h2>
+          <div className="mt-1 divide-y divide-line">
+            <Kpi id="hoy" titulo="Ventas hoy" t={kpis.hoy} />
+            <Kpi id="siete" titulo="Últimos 7 días" t={kpis.sieteDias} />
+            <Kpi id="treinta" titulo="Últimos 30 días" t={kpis.treintaDias} />
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-5">
         <section aria-labelledby="top" className={tarjeta}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="top" className="text-[14.5px] font-semibold">Más vendidos</h2>

@@ -46,7 +46,7 @@ function AccionesSesion({ temaClaro, className = "" }: { temaClaro: boolean; cla
 // arriba. Celular: barra superior con la marca y pestañas fijas abajo.
 export function MarcoSuperadmin({ locales, temaClaro, children }: { locales: number; temaClaro: boolean; children: ReactNode }) {
   return (
-    <div className={`flex min-h-dvh flex-1 bg-surface-100 text-ink ${temaClaro ? "light" : ""}`}>
+    <div className={`tema-operacion flex min-h-dvh flex-1 bg-surface-100 text-ink ${temaClaro ? "light" : ""}`}>
       <aside className="sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col justify-between border-r border-line bg-surface-200 px-4 py-6 lg:flex print:hidden">
         <div className="flex flex-col gap-7">
           <div className="px-2"><Marca /></div>

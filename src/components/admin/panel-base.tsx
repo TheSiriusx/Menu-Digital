@@ -5,7 +5,7 @@ import type { Panel } from "@/lib/admin";
 // `superadmin` solo cambia los avisos y permisos; `base` es la ruta raíz del panel para armar enlaces.
 export type Contexto = { superadmin: boolean; base: string };
 
-export const tarjeta = "rounded-brand border border-line bg-surface-200 p-5";
+export const tarjeta = "rounded-2xl border border-line bg-surface-200 p-5";
 
 export function AvisoPausa({ panel, contexto }: { panel: Panel; contexto: Contexto }) {
   if (panel.negocio.activo) return null;

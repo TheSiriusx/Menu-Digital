@@ -46,7 +46,7 @@ export function NavPanel({ etiqueta, pestanas, orientacion = "lateral" }: { etiq
             target={p.nuevaPestana ? "_blank" : undefined}
             rel={p.nuevaPestana ? "noopener noreferrer" : undefined}
             aria-current={activa ? "page" : undefined}
-            className={`flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-[13.5px] font-semibold transition-colors ${
+            className={`panel-accion flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-[13.5px] font-semibold motion-safe:transition-colors ${
               activa ? "bg-brand text-accent" : "text-ink-muted hover:bg-surface-100 hover:text-ink"
             }`}
           >

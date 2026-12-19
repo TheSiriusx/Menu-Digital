@@ -62,7 +62,7 @@ export default async function Locales() {
       <PanelNuevoLocal />
 
       <FiltroLocales total={locales.length}>
-        <ul aria-label="Lista de locales" className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6 group-data-[vista=lista]/locales:lg:grid-cols-1">
+        <ul aria-label="Lista de locales" className="panel-entrada grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6 group-data-[vista=lista]/locales:lg:grid-cols-1">
           {locales.map((l) => (
             <TarjetaLocal key={l.id} local={l} hoy={hoyPorLocal.get(l.id) ?? null} semana={semanaPorLocal.get(l.id) ?? null} />
           ))}

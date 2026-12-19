@@ -21,15 +21,15 @@ export function Cascaron({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-1 flex-col bg-surface-100 lg:flex-row">
+    <div className="tema-operacion flex min-h-dvh flex-1 flex-col bg-surface-100 lg:flex-row">
       <aside className="shrink-0 border-b border-line bg-surface-200 px-4 pt-4 pb-2 print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[236px] lg:flex-col lg:gap-7 lg:border-r lg:border-b-0 lg:px-[18px] lg:py-[26px]">
         <Logo variant="imagotipo" width={112} className="-ml-1 mb-2 block lg:mb-0" />
-        <header className="mb-3 flex items-center gap-2.5 print:hidden lg:mb-0 lg:px-1.5">
+        <header className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-surface-100 p-2.5 print:hidden lg:mb-0">
           {marca.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={marca.logo} alt="" className="h-9 w-9 shrink-0 rounded-[10px] object-cover" />
+            <img src={marca.logo} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
           ) : (
-            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-brand-sm bg-accent font-display text-[15px] text-deep">
+            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent font-display text-[15px] text-deep">
               {iniciales(marca.nombre)}
             </div>
           )}

@@ -39,7 +39,7 @@ const ESTADOS = [
 export function FiltroLocales({ children, total }: { children: ReactNode; total: number }) {
   const [texto, setTexto] = useState("");
   const [estado, setEstado] = useState("todos");
-  const [vista, setVista] = useState<"tarjetas" | "lista">("tarjetas");
+  const [vista, setVista] = useState<"tarjetas" | "lista">("lista");
   const caja = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

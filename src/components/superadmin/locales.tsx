@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cambiarEstado, crearLocal, eliminarLocal, quitarDueno, reintentarWhatsApp, vincularDueno } from "@/app/superadmin/actions";
 import { CampoNegocio } from "@/components/admin/campo-negocio";
 import { estiloCampo } from "@/components/admin/estilos";
@@ -8,7 +8,6 @@ import { Boton, FormAccion } from "@/components/admin/ui";
 import { Icono, type NombreIcono } from "@/components/iconos";
 import { AbrirNuevoLocal } from "@/components/superadmin/interactivos";
 import { tarjetaSa } from "@/components/superadmin/marco";
-import { COLORES } from "@/lib/colores-marca";
 import { esColorHex } from "@/lib/color";
 import { etiquetaTipo, TIPOS } from "@/lib/tipos";
 
@@ -101,7 +100,7 @@ export function Indicadores({ locales }: { locales: LocalSa[] }) {
 }
 
 // ---------------------------------------------------------------- nuevo local
-const boton = "inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98]";
+const boton = "panel-accion inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-[13px] font-semibold motion-safe:transition-colors";
 export const botonPrimario = `${boton} rounded-brand-sm bg-brand font-bold text-accent hover:bg-deep`;
 export const botonSecundario = `${boton} rounded-xl border border-line bg-surface-200 text-ink hover:border-brand hover:text-brand-text`;
 
@@ -175,8 +174,6 @@ function Cifra({ icono, titulo, valor }: { icono: NombreIcono; titulo: string; v
 }
 
 export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: MetricasLocal | null; semana: MetricasLocal | null }) {
-  const color = esColorHex(l.color) ? l.color : COLORES.brand;
-  const banda: CSSProperties = { background: `linear-gradient(135deg, ${color} 0%, color-mix(in srgb, ${color} 45%, var(--surface-100)) 100%)` };
   const filtros = [l.activo ? "activos" : "pausados", l.instancia ? "" : "whatsapp-pendiente", l.duenos.length ? "" : "sin-dueno"].filter(Boolean).join(" ");
   const respuesta = semana && semana.respuestas > 0 ? tiempoLegible(semana.respuesta_mediana_s) : null;
 
@@ -185,53 +182,35 @@ export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: M
       data-local={l.slug}
       data-buscar={paraBuscar(`${l.nombre} ${l.slug} ${l.telefono_whatsapp ?? ""} ${etiquetaTipo(l.tipo)}`)}
       data-filtros={filtros}
-      className={`${tarjetaSa} list-none overflow-hidden`}
+      className="list-none overflow-hidden rounded-2xl border border-line bg-surface-200"
     >
-      {/* Cabecera con el color del local (en vista de lista se oculta) */}
-      <div style={banda} className="relative h-24 group-data-[vista=lista]/locales:hidden">
-        <div className="absolute top-3 right-3 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-brand-sm bg-surface-200/95 px-2.5 py-1 text-[11.5px] font-semibold">
-            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${l.activo ? "bg-brand" : "border-2 border-ink-muted"}`} />
-            <span data-estado className={l.activo ? "text-brand-text" : "text-ink-muted"}>{l.activo ? "Activo" : "Pausado"}</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="p-5 lg:p-6">
-        <div className="relative z-10 flex items-start gap-3.5 group-data-[vista=tarjetas]/locales:-mt-12">
-          {l.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={l.logo_url} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-xl border-2 border-surface-200 bg-surface-200 object-cover" />
-          ) : (
-            <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-surface-200 bg-accent font-display text-lg text-deep">
-              {iniciales(l.nombre)}
-            </span>
-          )}
-          <div className="min-w-0 flex-1 group-data-[vista=tarjetas]/locales:pt-12">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-[18px] leading-tight font-semibold">{l.nombre}</h2>
-              <span className="rounded-md bg-surface-100 px-2 py-0.5 text-xs text-ink-muted">{etiquetaTipo(l.tipo)}</span>
-              <span className="hidden items-center gap-1.5 text-[11.5px] font-semibold group-data-[vista=lista]/locales:inline-flex">
-                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${l.activo ? "bg-brand" : "border-2 border-ink-muted"}`} />
-                {l.activo ? "Activo" : "Pausado"}
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            {l.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={l.logo_url} alt="" width={52} height={52} className="size-[52px] shrink-0 rounded-xl border border-line object-cover" />
+            ) : (
+              <span aria-hidden="true" style={esColorHex(l.color) ? { borderColor: l.color } : undefined} className="grid size-[52px] shrink-0 place-items-center rounded-xl border bg-accent font-display text-lg text-deep">
+                {iniciales(l.nombre)}
               </span>
+            )}
+            <div className="min-w-0">
+              <h2 className="font-display text-[18px] leading-tight font-semibold">{l.nombre}</h2>
+              <p className="mt-1 text-xs text-ink-muted">{etiquetaTipo(l.tipo)} · {l.productos} {l.productos === 1 ? "producto" : "productos"}</p>
             </div>
-            <Link href={`/${l.slug}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-[13px] font-medium text-brand-text hover:underline">
-              <Icono nombre="enlace" tamano={14} />
-              /{l.slug}
-              <Icono nombre="externo" tamano={13} />
-            </Link>
           </div>
+          <Pastilla tono={l.activo ? "exito" : "neutro"} dataEstado>{l.activo ? "Activo" : "Pausado"}</Pastilla>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <Link href={`/superadmin/locales/${l.slug}`} className={botonPrimario}>
             Abrir panel
             <Icono nombre="flecha" tamano={16} />
           </Link>
           <Link href={`/${l.slug}`} target="_blank" rel="noopener noreferrer" className={botonSecundario}>
-            <Icono nombre="ojo" tamano={18} className="text-ink-muted" />
-            Ver carta online
+            Ver carta
+            <Icono nombre="externo" tamano={16} />
           </Link>
         </div>
 
@@ -239,8 +218,8 @@ export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: M
           <summary className="cursor-pointer px-4 py-3 text-[13px] font-semibold">Detalles del local</summary>
           <div className="px-3 pb-3">
             <div className="grid gap-3 md:grid-cols-2">
-              <Bloque icono="libro" titulo="Menú">
-                <p className="text-[13.5px] font-semibold">{l.productos} producto{l.productos === 1 ? "" : "s"}</p>
+              <Bloque icono="libro" titulo="Enlace del menú">
+                <Link href={`/${l.slug}`} target="_blank" rel="noopener noreferrer" className="break-all text-sm font-semibold text-brand-text hover:underline">/{l.slug}</Link>
               </Bloque>
               <Bloque
                 icono="chat"
@@ -288,10 +267,10 @@ export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: M
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2">
               <Icono nombre="ajustes" tamano={18} className="text-brand-text" />
-              Gestión rápida · Estado y dueño
+              Gestionar local
               {!l.duenos.length && <Pastilla tono="aviso">Sin dueño</Pastilla>}
             </span>
-            <Icono nombre="chevron" tamano={16} className="text-ink-muted transition-transform group-open/gestion:rotate-90" />
+            <Icono nombre="chevron" tamano={16} className="text-ink-muted motion-safe:transition-transform group-open/gestion:rotate-90" />
           </summary>
           <div className="space-y-4 px-4 pb-4">
             {!l.instancia && (

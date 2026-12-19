@@ -193,3 +193,59 @@ body:has(.tema-menu) {
 .tema-menu :focus-visible {
   outline-color: var(--acento, var(--foreground));
 }
+
+
+/* Superficies de trabajo de los paneles. Los colores de la carta pública se definen aparte. */
+.tema-operacion {
+  --surface-100: color-mix(in srgb, var(--ink) 4%, var(--background-panel));
+  --surface-200: var(--background-panel);
+  --line: color-mix(in srgb, var(--ink) 15%, var(--background-panel));
+  --background-panel: #fcfdff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tema-operacion:not(.light) {
+    --background-panel: #161d2d;
+    --surface-100: #101625;
+  }
+}
+
+.dark .tema-operacion:not(.light) {
+  --background-panel: #161d2d;
+  --surface-100: #101625;
+}
+
+
+@keyframes panel-aparecer {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tema-operacion .panel-entrada {
+    animation: panel-aparecer 240ms ease-out backwards;
+  }
+
+  .tema-operacion .panel-entrada + .panel-entrada {
+    animation-delay: 55ms;
+  }
+
+  .tema-operacion details[open] > summary + * {
+    animation: panel-aparecer 180ms ease-out backwards;
+  }
+
+  .tema-operacion .panel-entrada:focus-within,
+  .tema-operacion details[open]:focus-within > summary + *:focus-within {
+    animation: none;
+  }
+
+  .tema-operacion .panel-accion {
+    transition: translate 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .tema-operacion .panel-accion:active:not(:disabled) {
+    translate: 0 1px;
+  }
+}
