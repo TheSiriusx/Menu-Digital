@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type TouchEvent } from "react";
 import { flushSync } from "react-dom";
 import { guardarPedidoWeb } from "@/app/[slug]/actions";
 import { Cantidad, Miniatura, ProductoCard } from "@/components/producto-card";
@@ -52,7 +52,8 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const [cantidadOpcion, setCantidadOpcion] = useState(1);
   const [busqueda, setBusqueda] = useState("");
   const [categoriaMovil, setCategoriaMovil] = useState("");
-  const inicioGesto = useRef<{ x: number; y: number } | null>(null);
+  const inicioGesto = useRef<{ x: number; y: number; movido: boolean } | null>(null);
+  const bloquearToqueHasta = useRef(0);
   const listadoMenu = useRef<HTMLElement>(null);
   const [datos, setDatos] = useState<DatosPedido>({
     nombre: "",
@@ -145,10 +146,27 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   }
 
   function empezarGesto(evento: TouchEvent<HTMLElement>) {
+    if (!esMovil()) return;
     const punto = evento.touches[0];
-    inicioGesto.current = esMovil() && !termino && pestañas.length > 1 && evento.touches.length === 1
-      ? { x: punto.clientX, y: punto.clientY }
-      : null;
+    if (evento.touches.length !== 1) {
+      cancelarGesto(evento);
+      return;
+    }
+    bloquearToqueHasta.current = 0;
+    inicioGesto.current = { x: punto.clientX, y: punto.clientY, movido: false };
+  }
+
+  function moverGesto(evento: TouchEvent<HTMLElement>) {
+    const inicio = inicioGesto.current;
+    const punto = evento.touches[0];
+    if (inicio && punto && (Math.abs(punto.clientX - inicio.x) > 12 || Math.abs(punto.clientY - inicio.y) > 12)) {
+      inicio.movido = true;
+    }
+  }
+
+  function cancelarGesto(evento: TouchEvent<HTMLElement>) {
+    inicioGesto.current = null;
+    bloquearToqueHasta.current = evento.timeStamp + 450;
   }
 
   function terminarGesto(evento: TouchEvent<HTMLElement>) {
@@ -159,10 +177,20 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
     if (!punto) return;
     const dx = punto.clientX - inicio.x;
     const dy = punto.clientY - inicio.y;
-    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (inicio.movido || Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+      bloquearToqueHasta.current = evento.timeStamp + 450;
+    }
+    if (termino || pestañas.length < 2 || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
     const indice = pestañas.findIndex(({ id }) => id === activaMovil);
     const siguiente = pestañas[indice + (dx < 0 ? 1 : -1)];
     if (siguiente) seleccionarCategoria(siguiente.id);
+  }
+
+  function impedirClicTrasArrastre(evento: MouseEvent<HTMLElement>) {
+    // Las activaciones por teclado tienen detail 0 y no proceden de un arrastre.
+    if (evento.detail === 0 || evento.timeStamp > bloquearToqueHasta.current) return;
+    evento.preventDefault();
+    evento.stopPropagation();
   }
 
   function abrirFicha(producto: Producto, tarjeta: HTMLLIElement, grupo?: GrupoMenu) {
@@ -300,8 +328,11 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
       <main
         ref={listadoMenu}
         onTouchStart={empezarGesto}
+        onTouchMove={moverGesto}
         onTouchEnd={terminarGesto}
-        onTouchCancel={() => { inicioGesto.current = null; }}
+        onTouchCancel={cancelarGesto}
+        onClickCapture={impedirClicTrasArrastre}
+        onPointerDownCapture={(e) => { if (e.pointerType === "mouse") bloquearToqueHasta.current = 0; }}
         className={`px-4 sm:px-5 lg:px-0 ${!termino && pestañas.length > 1 ? "max-lg:[touch-action:pan-y_pinch-zoom]" : ""} ${lineas.length > 0 ? "pb-36 lg:pb-16" : "pb-16"}`}
       >
         {todos.length === 0 && <p className="py-16 text-center text-muted">Este menú todavía no tiene productos.</p>}
