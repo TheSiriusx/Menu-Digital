@@ -32,7 +32,11 @@ export function LineaDeslizable({ nombre, quitar, children }: {
     if (!inicio.direccion && Math.max(Math.abs(dx), dy) > 12) {
       inicio.direccion = -dx > dy * 1.4 ? "izquierda" : "otra";
       arrastrado.current = true;
-      if (inicio.direccion === "izquierda") e.currentTarget.setPointerCapture(e.pointerId);
+      // En pantallas táctiles el navegador ya captura el puntero en el elemento tocado.
+      // Transferir esa captura a la línea dispara lostpointercapture en el hijo.
+      if (inicio.direccion === "izquierda" && e.pointerType !== "touch") {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
     }
     if (inicio.direccion === "izquierda") setDistancia(Math.max(0, Math.min(-dx, 130)));
   }
@@ -47,7 +51,7 @@ export function LineaDeslizable({ nombre, quitar, children }: {
     if (!inicio || inicio.id !== e.pointerId) return;
     const distanciaX = inicio.x - e.clientX;
     const distanciaY = Math.abs(e.clientY - inicio.y);
-    const umbral = Math.min(104, e.currentTarget.clientWidth * 0.3);
+    const umbral = Math.min(76, e.currentTarget.clientWidth * 0.25);
     cancelar();
     if (inicio.direccion === "izquierda" && distanciaX >= umbral && distanciaX > distanciaY * 1.4) quitar();
   }
@@ -60,9 +64,11 @@ export function LineaDeslizable({ nombre, quitar, children }: {
       onPointerUp={terminar}
       onPointerCancel={cancelar}
       onPointerLeave={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) cancelar();
+        if (e.pointerType !== "touch" && !e.currentTarget.hasPointerCapture(e.pointerId)) cancelar();
       }}
-      onLostPointerCapture={cancelar}
+      onLostPointerCapture={(e) => {
+        if (e.target === e.currentTarget) cancelar();
+      }}
       onDragStart={(e) => { if (gesto.current) e.preventDefault(); }}
       onClickCapture={(e) => {
         if (!arrastrado.current || e.detail === 0) return;
