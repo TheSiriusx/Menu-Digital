@@ -30,6 +30,12 @@ type Props = {
 };
 
 const esMovil = () => !window.matchMedia("(min-width: 64rem)").matches;
+const reducirMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function transformarFicha(tarjeta: DOMRect, dialogo: DOMRect) {
+  const desplazamiento = `translate(${tarjeta.left - dialogo.left}px, ${tarjeta.top - dialogo.top}px)`;
+  return `${desplazamiento} scale(${tarjeta.width / dialogo.width}, ${tarjeta.height / dialogo.height})`;
+}
 
 const campo =
   "mt-1.5 w-full rounded-[10px] border border-borde bg-background px-3.5 py-2.5 text-base font-normal outline-offset-0 focus-visible:border-(--acento) focus-visible:outline-2";
@@ -39,7 +45,9 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const dialogo = useRef<HTMLDialogElement>(null);
   const ficha = useRef<HTMLDialogElement>(null);
   const animacionFicha = useRef<Animation | null>(null);
-  const [grupoActivo, setGrupoActivo] = useState<GrupoMenu | null>(null);
+  const tarjetaFicha = useRef<HTMLLIElement | null>(null);
+  const [platoFicha, setPlatoFicha] = useState<{ producto: Producto; grupo?: GrupoMenu } | null>(null);
+  const grupoActivo = platoFicha?.grupo;
   const [opcion, setOpcion] = useState("");
   const [cantidadOpcion, setCantidadOpcion] = useState(1);
   const [busqueda, setBusqueda] = useState("");
@@ -95,28 +103,45 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const varianteElegida = porId.get(opcion);
   const cantidadDisponible = MAX_POR_PRODUCTO - (carrito[opcion] ?? 0);
   const totalVariante = varianteElegida ? (Math.round(varianteElegida.precio_usd * 100) * cantidadOpcion) / 100 : null;
-  const fotoFicha = grupoActivo ? fotoGrupo(grupoActivo) : null;
+  const fotoFicha = platoFicha?.producto.foto_url;
 
   useEffect(() => {
-    function recuperarCategoria() {
-      if (esMovil()) setCategoriaMovil(window.location.hash.replace(/^#cat-/, ""));
+    if (termino || pestañas.length < 2) return;
+    let cuadro = 0;
+
+    function actualizarCategoria() {
+      cuadro = 0;
+      if (!esMovil()) return;
+      const listado = listadoMenu.current;
+      const barra = listado?.previousElementSibling;
+      if (!listado || !barra) return;
+      const limite = barra.getBoundingClientRect().bottom + 8;
+      const secciones = Array.from(listado.querySelectorAll<HTMLElement>(":scope > section[id^='cat-']"));
+      const actual = secciones.findLast((seccion) => seccion.getBoundingClientRect().top <= limite) ?? secciones[0];
+      if (actual) setCategoriaMovil(actual.id.slice(4));
     }
-    const inicio = requestAnimationFrame(recuperarCategoria);
-    window.addEventListener("hashchange", recuperarCategoria);
+
+    function programar() {
+      if (!cuadro) cuadro = requestAnimationFrame(actualizarCategoria);
+    }
+
+    programar();
+    window.addEventListener("scroll", programar, { passive: true });
+    window.addEventListener("resize", programar);
     return () => {
-      cancelAnimationFrame(inicio);
-      window.removeEventListener("hashchange", recuperarCategoria);
+      cancelAnimationFrame(cuadro);
+      window.removeEventListener("scroll", programar);
+      window.removeEventListener("resize", programar);
     };
-  }, []);
+  }, [termino, pestañas.length]);
 
   function seleccionarCategoria(id: string) {
+    const seccion = document.getElementById(`cat-${id}`);
+    const barra = listadoMenu.current?.previousElementSibling;
+    if (!seccion || !barra) return;
     setCategoriaMovil(id);
     window.history.replaceState(window.history.state, "", `#cat-${id}`);
-    const listado = listadoMenu.current;
-    const barra = listado?.previousElementSibling;
-    if (listado && barra && listado.getBoundingClientRect().top < barra.getBoundingClientRect().bottom) {
-      window.scrollBy({ top: listado.getBoundingClientRect().top - barra.getBoundingClientRect().bottom, behavior: "instant" });
-    }
+    window.scrollBy({ top: seccion.getBoundingClientRect().top - barra.getBoundingClientRect().height, behavior: "instant" });
   }
 
   function empezarGesto(evento: TouchEvent<HTMLElement>) {
@@ -140,36 +165,60 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
     if (siguiente) seleccionarCategoria(siguiente.id);
   }
 
-  function visibilidadCategoria(id: string) {
-    return !termino && id !== activaMovil ? "hidden lg:block" : "";
-  }
-
-  function abrirFicha(grupo: GrupoMenu, tarjeta?: HTMLLIElement) {
+  function abrirFicha(producto: Producto, tarjeta: HTMLLIElement, grupo?: GrupoMenu) {
     const dialog = ficha.current;
     if (!dialog || dialog.open) return;
 
-    const origen = tarjeta?.getBoundingClientRect();
+    const origen = tarjeta.getBoundingClientRect();
+    tarjetaFicha.current = tarjeta;
     animacionFicha.current?.cancel();
+    delete dialog.dataset.cerrando;
     flushSync(() => {
-      setGrupoActivo(grupo);
-      setOpcion("");
+      setPlatoFicha({ producto, grupo });
+      setOpcion(grupo ? "" : producto.id);
       setCantidadOpcion(1);
     });
 
     dialog.showModal();
-    if (!origen?.width || !origen.height || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
+    if (!origen.width || !origen.height || reducirMovimiento()) return;
     const destino = dialog.getBoundingClientRect();
     if (!destino.width || !destino.height) return;
-    const desplazamiento = `translate(${origen.left - destino.left}px, ${origen.top - destino.top}px)`;
-    const escala = `scale(${origen.width / destino.width}, ${origen.height / destino.height})`;
     animacionFicha.current = dialog.animate(
-      [
-        { transform: `${desplazamiento} ${escala}`, opacity: 0.45 },
-        { transform: "none", opacity: 1 },
-      ],
+      [{ transform: transformarFicha(origen, destino), opacity: 0.45 }, { transform: "none", opacity: 1 }],
       { duration: 300, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" },
     );
+  }
+
+  function cerrarFicha() {
+    const dialog = ficha.current;
+    if (!dialog?.open || dialog.dataset.cerrando) return;
+    if (reducirMovimiento()) {
+      dialog.close();
+      return;
+    }
+
+    const estilo = getComputedStyle(dialog);
+    const inicio = { transform: estilo.transform, opacity: estilo.opacity };
+    const fondo = getComputedStyle(dialog, "::backdrop");
+    dialog.style.setProperty("--ficha-fondo-salida", fondo.backgroundColor);
+    dialog.style.setProperty("--ficha-desenfoque-salida", fondo.backdropFilter);
+    animacionFicha.current?.cancel();
+    const tarjeta = tarjetaFicha.current?.getBoundingClientRect();
+    const fichaAbierta = dialog.getBoundingClientRect();
+    const destino = tarjeta?.width && tarjeta.height && fichaAbierta.width && fichaAbierta.height
+      ? transformarFicha(tarjeta, fichaAbierta)
+      : "none";
+    dialog.dataset.cerrando = "true";
+    const salida = dialog.animate([inicio, { transform: destino, opacity: 0 }], {
+      duration: 260,
+      easing: "ease-in-out",
+      fill: "forwards",
+    });
+    animacionFicha.current = salida;
+    salida.onfinish = () => {
+      dialog.close();
+      salida.cancel();
+    };
   }
 
   // Si se quita el último producto con el pedido abierto, se cierra solo.
@@ -223,7 +272,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           const disponibles = miembros.filter((x) => x.disponible);
           const base = disponibles[0] ?? p;
           const tarjeta = { ...base, nombre: grupo.nombre, descripcion: grupo.descripcion, disponible: disponibles.length > 0, precio_usd: disponibles.length ? Math.min(...disponibles.map((x) => x.precio_usd)) : base.precio_usd, foto_url: fotoGrupo(grupo) };
-          return <ProductoCard key={grupo.id} producto={tarjeta} tasaBs={tasa} cantidad={0} desde onCambiar={(_, tarjeta) => abrirFicha(grupo, tarjeta)} />;
+          return <ProductoCard key={grupo.id} producto={tarjeta} tasaBs={tasa} cantidad={0} desde onAbrirFicha={(origen) => abrirFicha(tarjeta, origen, grupo)} />;
         }
         return (
         <ProductoCard
@@ -232,6 +281,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           tasaBs={tasa}
           cantidad={carrito[p.id] ?? 0}
           onCambiar={(delta) => cambiar(p.id, delta)}
+          onAbrirFicha={(tarjeta) => abrirFicha(p, tarjeta)}
         />
         );
       })}
@@ -258,13 +308,13 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
         {todos.length > 0 && categoriasVisibles.length === 0 && otrosVisibles.length === 0 && <p className="py-12 text-center text-muted">No encontramos productos con esa búsqueda.</p>}
 
         {categoriasVisibles.map((c) => (
-          <section key={c.id} id={`cat-${c.id}`} className={`scroll-mt-16 pt-4 ${visibilidadCategoria(c.id)}`}>
+          <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-24 pt-4 lg:scroll-mt-16">
             <h2 className="mb-3 mt-2 font-display text-xl font-semibold sm:text-2xl">{c.nombre}</h2>
             {lista(c.productos)}
           </section>
         ))}
 
-        {otrosVisibles.length > 0 && <section id="cat-otros" className={`scroll-mt-16 pt-6 ${visibilidadCategoria("otros")}`}><h2 className="mb-3 font-display text-xl font-semibold sm:text-2xl">Otros</h2>{lista(otrosVisibles)}</section>}
+        {otrosVisibles.length > 0 && <section id="cat-otros" className="scroll-mt-24 pt-6 lg:scroll-mt-16"><h2 className="mb-3 font-display text-xl font-semibold sm:text-2xl">Otros</h2>{lista(otrosVisibles)}</section>}
         {pie}
       </main>
       </div>
@@ -316,20 +366,21 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
         </div>
       )}
 
-      <dialog ref={ficha} aria-labelledby="titulo-variante" className="ficha-variantes origin-top-left mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-3xl bg-card p-0 text-foreground sm:m-auto sm:max-w-md sm:rounded-2xl">
+      <dialog ref={ficha} onCancel={(e) => { e.preventDefault(); cerrarFicha(); }} aria-labelledby="titulo-variante" className="ficha-variantes origin-top-left mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-3xl bg-card p-0 text-foreground sm:m-auto sm:max-w-md sm:rounded-2xl">
         {fotoFicha && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={fotoFicha} alt="" className="aspect-[16/9] max-h-52 w-full object-cover" />
         )}
-        <button type="button" aria-label="Cerrar opciones" onClick={() => ficha.current?.close()} className="absolute top-3 right-3 grid size-11 place-items-center rounded-full border border-borde bg-card text-2xl">×</button>
+        <button type="button" aria-label="Cerrar opciones" onClick={cerrarFicha} className="absolute top-3 right-3 grid size-11 place-items-center rounded-full border border-borde bg-card text-2xl">×</button>
         <form className="space-y-5 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onSubmit={(e) => {
           e.preventDefault();
-          if (!varianteElegida?.disponible || cantidadOpcion > cantidadDisponible) return;
+          if (ficha.current?.dataset.cerrando || !varianteElegida?.disponible || cantidadOpcion > cantidadDisponible) return;
           cambiar(varianteElegida.id, cantidadOpcion);
-          ficha.current?.close();
+          cerrarFicha();
         }}>
-          <h2 id="titulo-variante" className={`font-display text-2xl font-semibold ${fotoFicha ? "" : "pr-12"}`}>{grupoActivo?.nombre}</h2>
-          <fieldset className="space-y-2">
+          <h2 id="titulo-variante" className={`font-display text-2xl font-semibold ${fotoFicha ? "" : "pr-12"}`}>{platoFicha?.producto.nombre}</h2>
+          {platoFicha?.producto.descripcion && <p className="text-sm text-muted">{platoFicha.producto.descripcion}</p>}
+          {grupoActivo ? <fieldset className="space-y-2">
             <legend className="mb-2 text-base font-semibold">Elige una variante</legend>
             {grupoActivo && opcionesDelGrupo(grupoActivo).map((o) => {
               const p = porId.get(o.producto_id);
@@ -350,15 +401,18 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
                 </label>
               );
             })}
-          </fieldset>
-          <div className="flex items-center justify-between gap-3">
+          </fieldset> : varianteElegida && <p className="font-semibold tabular-nums">
+            {formatUsd(varianteElegida.precio_usd)}
+            {tasa > 0 && <span className="ml-2 text-sm font-normal text-muted">{formatBs(usdToBs(varianteElegida.precio_usd, tasa))}</span>}
+          </p>}
+          {(grupoActivo || varianteElegida?.disponible) && <div className="flex items-center justify-between gap-3">
             <span className="font-semibold">Cantidad</span>
-            <Cantidad nombre={nombres[opcion] ?? grupoActivo?.nombre ?? "producto"} cantidad={cantidadOpcion}
+            <Cantidad nombre={nombres[opcion] ?? platoFicha?.producto.nombre ?? "producto"} cantidad={cantidadOpcion}
               onCambiar={(d) => setCantidadOpcion((n) => Math.max(1, Math.min(cantidadDisponible, n + d)))} />
-          </div>
+          </div>}
           {opcion && cantidadDisponible === 0 && <p className="text-sm text-muted">Ya tienes el máximo de esta variante en tu pedido.</p>}
           <button type="submit" disabled={!varianteElegida?.disponible || cantidadOpcion > cantidadDisponible} className="w-full rounded-xl bg-(--acento) px-4 py-3 font-semibold text-(--sobre-acento) disabled:opacity-50">
-            Agregar{totalVariante !== null ? ` · ${formatUsd(totalVariante)}` : ""}
+            {varianteElegida && !varianteElegida.disponible ? "Agotado" : `Agregar${totalVariante !== null ? ` · ${formatUsd(totalVariante)}` : ""}`}
           </button>
         </form>
       </dialog>

@@ -267,4 +267,21 @@ body:has(.tema-menu) {
   .ficha-variantes[open]::backdrop {
     animation: ficha-variantes-fondo 260ms ease-out;
   }
+
+  .ficha-variantes[open][data-cerrando]::backdrop {
+    animation: ficha-variantes-fondo-salida 260ms ease-in forwards;
+  }
+}
+
+
+@keyframes ficha-variantes-fondo-salida {
+  from {
+    background-color: var(--ficha-fondo-salida);
+    backdrop-filter: var(--ficha-desenfoque-salida);
+  }
+
+  to {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
 }
