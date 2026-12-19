@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type Reac
 import { flushSync } from "react-dom";
 import { guardarPedidoWeb } from "@/app/[slug]/actions";
 import { Cantidad, Miniatura, ProductoCard } from "@/components/producto-card";
+import { LineaDeslizable } from "@/components/linea-deslizable";
 import { TabsCategorias } from "@/components/tabs-categorias";
 import {
   cantidadTotal,
@@ -468,9 +469,14 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           </div>
 
           <div className="flex-1 space-y-2.5 overflow-y-auto px-5 pt-2 pb-5">
+            <p className="text-xs text-muted lg:hidden">Desliza un producto a la izquierda para quitarlo.</p>
             <ul className="space-y-2.5">
               {lineas.map((l) => (
-                <li key={l.producto.id} className="flex items-center gap-3 rounded-[14px] border border-borde bg-card p-3">
+                <LineaDeslizable
+                  key={l.producto.id}
+                  nombre={nombres[l.producto.id] ?? l.producto.nombre}
+                  quitar={() => cambiar(l.producto.id, -MAX_POR_PRODUCTO)}
+                >
                   <Miniatura producto={{ ...l.producto, foto_url: grupoPorProducto.get(l.producto.id)?.foto_url ?? l.producto.foto_url }} tam="h-[52px] w-[52px]" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[14.5px] font-semibold">{grupoPorProducto.get(l.producto.id)?.nombre ?? l.producto.nombre}</p>
@@ -483,7 +489,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
                     </div>
                   </div>
                   <span className="shrink-0 text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{formatUsd(l.subtotalUsd)}</span>
-                </li>
+                </LineaDeslizable>
               ))}
             </ul>
 
