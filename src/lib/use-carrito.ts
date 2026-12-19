@@ -65,10 +65,12 @@ export function useCarrito(slug: string) {
   const cambiar = useCallback(
     (productoId: string, delta: number) => {
       const siguiente = leerCarrito(leerRaw(clave));
-      const cantidad = Math.min(MAX_POR_PRODUCTO, Math.max(0, (siguiente[productoId] ?? 0) + delta));
+      const anterior = siguiente[productoId] ?? 0;
+      const cantidad = Math.min(MAX_POR_PRODUCTO, Math.max(0, anterior + delta));
       if (cantidad > 0) siguiente[productoId] = cantidad;
       else delete siguiente[productoId];
       escribirRaw(clave, Object.keys(siguiente).length > 0 ? JSON.stringify(siguiente) : "");
+      return cantidad === 0 ? anterior : 0;
     },
     [clave],
   );

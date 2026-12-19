@@ -42,7 +42,9 @@ const campo =
   "mt-1.5 w-full rounded-[10px] border border-borde bg-background px-3.5 py-2.5 text-base font-normal outline-offset-0 focus-visible:border-(--acento) focus-visible:outline-2";
 
 export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloRetiro = false, delivery, pie }: Props) {
-  const { carrito, cambiar } = useCarrito(negocio.slug);
+  const { carrito, cambiar: cambiarCarrito } = useCarrito(negocio.slug);
+  const [pedidoAbierto, setPedidoAbierto] = useState(false);
+  const [quitado, setQuitado] = useState<{ id: string; nombre: string; cantidad: number } | null>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
   const ficha = useRef<HTMLDialogElement>(null);
   const animacionFicha = useRef<Animation | null>(null);
@@ -250,6 +252,26 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
     };
   }
 
+  useEffect(() => {
+    if (!quitado) return;
+    const tiempo = window.setTimeout(() => setQuitado(null), 8000);
+    return () => window.clearTimeout(tiempo);
+  }, [quitado]);
+
+  function cambiar(id: string, delta: number) {
+    const cantidad = cambiarCarrito(id, delta);
+    const producto = porId.get(id);
+    if (cantidad > 0 && producto) {
+      setQuitado({ id, cantidad, nombre: nombres[id] ?? producto.nombre });
+    }
+  }
+
+  function deshacer() {
+    if (!quitado) return;
+    cambiarCarrito(quitado.id, quitado.cantidad);
+    setQuitado(null);
+  }
+
   // Si se quita el último producto con el pedido abierto, se cierra solo.
   useEffect(() => {
     if (lineas.length === 0) dialogo.current?.close();
@@ -258,6 +280,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   // El foco va al propio diálogo (no al primer botón), para que "Cerrar" no aparezca con aro.
   function abrirPedido() {
     dialogo.current?.showModal();
+    setPedidoAbierto(true);
     dialogo.current?.focus();
   }
 
@@ -317,6 +340,16 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
     </ul>
   );
   const articulos = cantidadTotal(lineas);
+  const avisoQuitar = quitado && (
+    <div className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-borde bg-card py-1 pr-1.5 pl-3 text-sm text-foreground shadow-md">
+      <p role="status" className="min-w-0 break-words">
+        Quitaste {quitado.cantidad} × {quitado.nombre}
+      </p>
+      <button type="button" onClick={deshacer} className="min-h-11 shrink-0 rounded-lg px-2.5 font-semibold text-(--acento-texto) hover:bg-surface">
+        Deshacer
+      </button>
+    </div>
+  );
 
   return (
     <>
@@ -398,6 +431,12 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
         </div>
       )}
 
+      {quitado && !pedidoAbierto && (
+        <div className={`fixed inset-x-4 z-30 mx-auto max-w-md lg:right-6 lg:bottom-6 lg:left-auto lg:w-sm ${articulos > 0 ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"}`}>
+          {avisoQuitar}
+        </div>
+      )}
+
       <dialog ref={ficha} onCancel={(e) => { e.preventDefault(); cerrarFicha(); }} aria-labelledby="titulo-variante" className="ficha-variantes origin-top-left mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-3xl bg-card p-0 text-foreground sm:m-auto sm:max-w-md sm:rounded-2xl">
         {fotoFicha && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -451,6 +490,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
 
       <dialog
         ref={dialogo}
+        onClose={() => setPedidoAbierto(false)}
         tabIndex={-1}
         aria-label="Tu pedido"
         className="m-0 h-dvh max-h-none w-full max-w-none bg-background p-0 text-foreground outline-none backdrop:bg-black/40 sm:mx-auto sm:max-w-xl"
@@ -590,6 +630,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           </div>
 
           <div className="border-t border-borde bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            {quitado && pedidoAbierto && <div className="mb-3">{avisoQuitar}</div>}
             {puedePedir ? (
               <button
                 type="submit"
