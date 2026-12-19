@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fuenteMarca } from "./fuente-marca";
 import { Logo } from "@/components/brand/Logo";
 import { botonPrimario } from "@/components/admin/estilos";
 import { ESLOGAN, FIRMA } from "@/lib/marca";
@@ -9,7 +10,7 @@ export default function Inicio() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-16 text-center">
       <Logo variant="isologo" width={112} />
-      <h1 className="max-w-xl text-display-xl text-ink">{ESLOGAN}</h1>
+      <h1 className={`${fuenteMarca.className} max-w-xl text-display-xl text-ink`}>{ESLOGAN}</h1>
       <p className="max-w-md text-body-lg text-ink-muted">
         Pedidos por WhatsApp desde el menú de tu negocio. Si eres cliente de un local, abre el enlace o escanea el QR que te
         dieron.

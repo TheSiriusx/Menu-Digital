@@ -33,8 +33,8 @@ export function Editable({ panel, contexto, children }: { panel: Panel; contexto
 export function Titulo({ children, descripcion }: { children: ReactNode; descripcion?: string }) {
   return (
     <div className="mb-6 print:hidden">
-      <h1 className="text-title lg:text-[28px] lg:leading-9">{children}</h1>
-      {descripcion && <p className="mt-1.5 text-[13.5px] text-ink-muted">{descripcion}</p>}
+      <h1 className="text-screen">{children}</h1>
+      {descripcion && <p className="mt-1.5 text-sm text-ink-muted">{descripcion}</p>}
     </div>
   );
 }

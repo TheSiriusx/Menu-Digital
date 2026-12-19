@@ -21,9 +21,9 @@ function Kpi({ titulo, t, id }: { titulo: string; t: Totales; id: string }) {
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3" data-kpi={id}>
       <div>
         <p className="text-sm font-semibold">{titulo}</p>
-        <p className="mt-1 text-xs text-ink-muted">{formatBs(t.total_bs)} · {t.pedidos} {t.pedidos === 1 ? "pedido" : "pedidos"}</p>
+        <p className="mt-1 text-caption tabular-nums text-ink-muted">{formatBs(t.total_bs)} · {t.pedidos} {t.pedidos === 1 ? "pedido" : "pedidos"}</p>
       </div>
-      <p className="font-display text-lg font-semibold tabular-nums">{formatUsd(t.total_usd)}</p>
+      <p className="text-lg font-semibold tabular-nums">{formatUsd(t.total_usd)}</p>
     </div>
   );
 }
@@ -45,7 +45,7 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
         <div className="flex items-center gap-4">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-accent" aria-hidden="true"><Icono nombre="cubiertos" /></span>
           <div>
-          <h2 id="pedidos-por-atender" className="font-display text-xl font-semibold sm:text-2xl">
+          <h2 id="pedidos-por-atender" className="text-title">
             {pedidosNuevos > 0 ? `${pedidosNuevos} ${pedidosNuevos === 1 ? "pedido por atender" : "pedidos por atender"}` : "Sin pedidos pendientes"}
           </h2>
           {pedidosNuevos > 0 && <p className="mt-1 text-sm text-ink-muted">Revisa los pedidos nuevos antes de confirmarlos.</p>}
@@ -64,14 +64,14 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
       <div className="panel-entrada grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(290px,0.44fr)]">
         <section aria-labelledby="recientes" className={tarjeta}>
           <div className="flex items-center justify-between gap-2">
-            <h2 id="recientes" className="font-display text-lg font-semibold">Pedidos recientes</h2>
+            <h2 id="recientes" className="text-title">Pedidos recientes</h2>
             <Link href={`${contexto.base}/pedidos`} className="text-xs font-semibold text-brand-text">Ver todos →</Link>
           </div>
           {recientes.length === 0 ? (
             <EstadoVacio texto="Todavía no hay pedidos." />
           ) : (
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full border-collapse text-[13px]">
+              <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-left text-[11.5px] uppercase tracking-[0.04em] text-ink-muted">
                     <th className="pb-2.5 font-semibold">Cliente</th>
@@ -96,7 +96,7 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
         </section>
 
         <section aria-labelledby="resumen-ventas" className={tarjeta}>
-          <h2 id="resumen-ventas" className="font-display text-lg font-semibold">Resumen de ventas</h2>
+          <h2 id="resumen-ventas" className="text-title">Resumen de ventas</h2>
           <div className="mt-1 divide-y divide-line">
             <Kpi id="hoy" titulo="Ventas hoy" t={kpis.hoy} />
             <Kpi id="siete" titulo="Últimos 7 días" t={kpis.sieteDias} />
@@ -123,9 +123,9 @@ export function VistaDashboard({ panel, datos, contexto }: { panel: Panel; datos
             <ol className="mt-4 space-y-3.5">
               {masVendidos.map((p, i) => (
                 <li key={`${p.producto_id ?? p.nombre}-${i}`} data-vendido={p.nombre}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
                     <span className="min-w-0 truncate">{i + 1}. {p.nombre}</span>
-                    <span className="shrink-0 text-ink-muted">{p.unidades} u. · {formatUsd(p.total_usd)}</span>
+                    <span className="shrink-0 tabular-nums text-ink-muted">{p.unidades} u. · {formatUsd(p.total_usd)}</span>
                   </div>
                   <progress value={p.unidades} max={maxUnidades} aria-label={`${p.unidades} unidades de ${p.nombre}`} className="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-brand" />
                 </li>

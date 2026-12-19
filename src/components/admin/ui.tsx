@@ -23,15 +23,15 @@ export function Boton({
   const enCurso = useContext(EnCurso);
   const pending = enviando || enCurso;
   const estilos = {
-    primario: "rounded-brand-sm bg-brand font-bold text-accent hover:bg-deep",
+    primario: "rounded-brand-sm bg-brand text-accent hover:bg-deep",
     suave: "rounded-[10px] border border-line bg-surface-200 text-ink hover:bg-surface-100",
-    peligro: "rounded-[10px] bg-danger font-bold text-surface-100",
+    peligro: "rounded-[10px] bg-danger text-surface-100",
   }[variante];
   return (
     <button
       type="submit"
       disabled={pending}
-      className={`text-[13px] font-semibold disabled:opacity-50 ${tamano === "compacto" ? "px-3 py-1.5" : "min-h-11 px-4 py-2.5"} ${variante === "primario" ? "min-h-11" : ""} ${estilos} ${className}`}
+      className={`disabled:opacity-50 ${tamano === "compacto" ? "px-3 py-1.5 text-caption font-semibold" : "min-h-11 px-4 py-2.5 text-control"} ${variante === "primario" ? "min-h-11" : ""} ${estilos} ${className}`}
     >
       {pending ? "Guardando…" : children}
     </button>

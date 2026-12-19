@@ -70,7 +70,7 @@ export function TabsCategorias({ categorias, activaMovil, onSeleccionMovil }: {
               }
             }}
             aria-current={activa === c.id ? "true" : undefined}
-            className={`shrink-0 rounded-full border px-5 py-2.5 text-[13px] font-semibold transition-colors lg:px-6 ${
+            className={`shrink-0 rounded-full border px-5 py-2.5 text-caption font-semibold transition-colors lg:px-6 ${
               activa === c.id ? "border-(--acento) bg-(--acento) text-(--sobre-acento)" : "border-borde bg-card text-foreground"
             }`}
           >

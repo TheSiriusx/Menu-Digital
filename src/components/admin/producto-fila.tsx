@@ -66,14 +66,14 @@ export function ProductoFila({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={producto.foto_url} alt="" className="h-11 w-11 rounded-[9px] object-cover" />
           ) : (
-            <div aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-[9px] bg-surface-100 font-display font-semibold text-ink-muted">
+            <div aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-[9px] bg-surface-100 font-semibold text-ink-muted">
               {producto.nombre.charAt(0).toUpperCase()}
             </div>
           )}
         </SubirImagen>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-semibold leading-tight">{producto.nombre}</p>
-          <p className="truncate text-xs text-ink-muted">
+          <p className="text-item wrap-anywhere">{producto.nombre}</p>
+          <p className="truncate text-caption tabular-nums text-ink-muted">
             {producto.descripcion ?? ""}
             {tasaBs > 0 && `${producto.descripcion ? " · " : ""}${formatBs(usdToBs(producto.precio_usd, tasaBs))}`}
           </p>
@@ -95,7 +95,7 @@ export function ProductoFila({
             aria-label={`Precio en dólares de ${producto.nombre}`}
             inputMode="decimal"
             defaultValue={producto.precio_usd.toFixed(2).replace(".", ",")}
-            className={`${estiloCampo} w-20! px-2.5! py-1.5!`}
+            className={`${estiloCampo} w-20! px-2.5! py-1.5! tabular-nums`}
           />
           <Boton variante="suave" tamano="compacto">Guardar</Boton>
         </FormAccion>

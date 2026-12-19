@@ -85,8 +85,8 @@ export function FiltroLocales({ children, total }: { children: ReactNode; total:
             className="w-full rounded-[10px] border border-transparent bg-surface-100 py-2 pr-4 pl-10 text-base outline-none placeholder:text-ink-muted focus:border-brand focus:bg-surface-200 focus:ring-3 focus:ring-brand-text/15"
           />
         </label>
-        <div className="flex items-center gap-3">
-          <label className="relative flex-1 md:flex-none">
+        <div className="flex items-center gap-3 max-[280px]:flex-wrap">
+          <label className="relative min-w-0 flex-1 md:flex-none max-[280px]:basis-full">
             <span className="sr-only">Filtrar por estado</span>
             <select
               value={estado}

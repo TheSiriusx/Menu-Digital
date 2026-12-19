@@ -60,7 +60,7 @@ function Indicador({ titulo, icono, valor, valorClase = "", pastilla, pie }: { t
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-100 text-brand-text"><Icono nombre={icono} tamano={18} /></span>
       </div>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
-        <span className={`font-display text-[26px] leading-8 font-bold tracking-tight lg:text-[30px] ${valorClase}`}>{valor}</span>
+        <span className={`text-[26px] leading-8 font-bold tracking-tight tabular-nums lg:text-[30px] ${valorClase}`}>{valor}</span>
         {pastilla}
       </div>
       <p className="mt-1.5 text-xs text-ink-muted">{pie}</p>
@@ -76,7 +76,7 @@ export function Indicadores({ locales }: { locales: LocalSa[] }) {
   const sinDueno = locales.filter((l) => l.duenos.length === 0).length;
   const pct = total ? Math.round((activos / total) * 100) : 0;
   return (
-    <section aria-label="Resumen de locales" className="mb-7 grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
+    <section aria-label="Resumen de locales" className="mb-7 grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4 max-[280px]:grid-cols-1">
       <Indicador titulo="Total locales" icono="tienda" valor={total} pastilla={total > 0 && <Pastilla tono={pct === 100 ? "exito" : "aviso"}>{pct}% activos</Pastilla>} pie={`${activos} activo${activos === 1 ? "" : "s"} · ${total - activos} pausado${total - activos === 1 ? "" : "s"}`} />
       <Indicador titulo="Productos en menús" icono="cubiertos" valor={productos} pie={`En ${total} menú${total === 1 ? "" : "s"}`} />
       <Indicador
@@ -100,8 +100,8 @@ export function Indicadores({ locales }: { locales: LocalSa[] }) {
 }
 
 // ---------------------------------------------------------------- nuevo local
-const boton = "panel-accion inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-[13px] font-semibold motion-safe:transition-colors";
-export const botonPrimario = `${boton} rounded-brand-sm bg-brand font-bold text-accent hover:bg-deep`;
+const boton = "panel-accion inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-control motion-safe:transition-colors";
+export const botonPrimario = `${boton} rounded-brand-sm bg-brand text-accent hover:bg-deep`;
 export const botonSecundario = `${boton} rounded-xl border border-line bg-surface-200 text-ink hover:border-brand hover:text-brand-text`;
 
 export function BotonNuevoLocal() {
@@ -119,7 +119,7 @@ export function PanelNuevoLocal() {
     <section aria-labelledby="nuevo" className="scroll-mt-24">
       <details id="panel-nuevo-local" className={`group mb-7 not-open:hidden ${tarjetaSa} p-5 lg:p-6`}>
         <summary id="nuevo" className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-          <span className="font-display text-[17px] font-semibold">Nuevo local</span>
+          <span className="text-title font-semibold">Nuevo local</span>
           <span className="rounded-lg px-2.5 py-1 text-xs font-semibold text-ink-muted hover:bg-surface-100">Cerrar</span>
         </summary>
         <FormAccion accion={crearLocal} className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -167,7 +167,7 @@ function Cifra({ icono, titulo, valor }: { icono: NombreIcono; titulo: string; v
   return (
     <div className="flex min-w-0 flex-col items-center gap-1 text-center">
       <Icono nombre={icono} tamano={18} className="text-brand-text" />
-      <p className={valor === null ? "text-[12px] leading-5 text-ink-muted" : "font-display text-[17px] leading-5 font-bold"}>{valor ?? "Sin datos aún"}</p>
+      <p className={valor === null ? "text-[12px] leading-5 text-ink-muted" : "text-[17px] leading-5 font-bold tabular-nums"}>{valor ?? "Sin datos aún"}</p>
       <p className="text-[11px] leading-tight text-ink-muted">{titulo}</p>
     </div>
   );
@@ -186,24 +186,24 @@ export function TarjetaLocal({ local: l, hoy, semana }: { local: LocalSa; hoy: M
     >
       <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex min-w-0 items-center gap-3.5 max-[280px]:flex-wrap">
             {l.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={l.logo_url} alt="" width={52} height={52} className="size-[52px] shrink-0 rounded-xl border border-line object-cover" />
             ) : (
-              <span aria-hidden="true" style={esColorHex(l.color) ? { borderColor: l.color } : undefined} className="grid size-[52px] shrink-0 place-items-center rounded-xl border bg-accent font-display text-lg text-deep">
+              <span aria-hidden="true" style={esColorHex(l.color) ? { borderColor: l.color } : undefined} className="grid size-[52px] shrink-0 place-items-center rounded-xl border bg-accent text-lg text-deep">
                 {iniciales(l.nombre)}
               </span>
             )}
             <div className="min-w-0">
-              <h2 className="font-display text-[18px] leading-tight font-semibold">{l.nombre}</h2>
-              <p className="mt-1 text-xs text-ink-muted">{etiquetaTipo(l.tipo)} · {l.productos} {l.productos === 1 ? "producto" : "productos"}</p>
+              <h2 className="text-title wrap-anywhere">{l.nombre}</h2>
+              <p className="mt-1 text-caption text-ink-muted">{etiquetaTipo(l.tipo)} · {l.productos} {l.productos === 1 ? "producto" : "productos"}</p>
             </div>
           </div>
           <Pastilla tono={l.activo ? "exito" : "neutro"} dataEstado>{l.activo ? "Activo" : "Pausado"}</Pastilla>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap max-[280px]:grid-cols-1">
           <Link href={`/superadmin/locales/${l.slug}`} className={botonPrimario}>
             Abrir panel
             <Icono nombre="flecha" tamano={16} />

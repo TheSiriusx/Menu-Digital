@@ -9,7 +9,7 @@ import { FIRMA } from "@/lib/marca";
 
 function Marca() {
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 max-[280px]:flex-wrap">
       <Logo variant="imagotipo" width={112} />
       <span className="rounded-brand-sm bg-deep px-2 py-0.5 text-[11px] font-bold text-accent">Super admin</span>
     </div>
@@ -59,7 +59,7 @@ export function MarcoSuperadmin({ locales, temaClaro, children }: { locales: num
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface-100/85 px-4 backdrop-blur-xl lg:px-8 print:hidden">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface-100/85 px-4 backdrop-blur-xl lg:px-8 print:hidden max-[280px]:static max-[280px]:h-auto max-[280px]:flex-wrap max-[280px]:py-2">
           <div className="lg:hidden"><Marca /></div>
           <div className="hidden min-w-0 lg:block"><Migas /></div>
           <AccionesSesion temaClaro={temaClaro} className="lg:hidden" />
@@ -83,7 +83,7 @@ export function EncabezadoPagina({ titulo, etiqueta, descripcion, acciones }: { 
     <div className="mb-7 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
       <div className="max-w-2xl">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-title lg:text-[28px] lg:leading-9">{titulo}</h1>
+          <h1 className="text-screen">{titulo}</h1>
           {etiqueta && (
             <span className="inline-flex items-center gap-1.5 rounded-brand-sm bg-surface-200 px-3 py-0.5 text-xs font-semibold text-ink-muted">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />

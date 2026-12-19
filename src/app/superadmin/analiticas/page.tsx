@@ -20,7 +20,7 @@ function Cifra({ titulo, icono, valor, pie }: { titulo: string; icono: NombreIco
         <span className="text-[11.5px] font-semibold tracking-[0.06em] text-ink-muted uppercase">{titulo}</span>
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-100 text-brand-text"><Icono nombre={icono} tamano={18} /></span>
       </div>
-      <p className={`mt-3 font-display text-[26px] leading-8 font-bold tracking-tight ${valor === null ? "text-[18px]! font-semibold text-ink-muted" : ""}`}>{valor ?? "Sin datos aún"}</p>
+      <p className={`mt-3 text-[26px] leading-8 font-bold tracking-tight tabular-nums ${valor === null ? "text-[18px]! font-semibold text-ink-muted" : ""}`}>{valor ?? "Sin datos aún"}</p>
       <p className="mt-1 text-xs text-ink-muted">{pie}</p>
     </div>
   );
@@ -81,9 +81,9 @@ export default async function Analiticas({ searchParams }: { searchParams: Promi
       </section>
 
       <section aria-labelledby="por-local" className={`${tarjetaSa} p-5 lg:p-6`}>
-        <h2 id="por-local" className="text-[16px] font-semibold">Por local</h2>
+        <h2 id="por-local" className="text-title">Por local</h2>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-[13px]">
+          <table className="w-full min-w-[640px] border-collapse text-sm tabular-nums">
             <thead>
               <tr className="text-left text-[11.5px] tracking-[0.04em] text-ink-muted uppercase">
                 <th className="pb-2.5 font-semibold">Local</th>

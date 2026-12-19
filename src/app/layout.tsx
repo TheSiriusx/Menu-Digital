@@ -4,7 +4,7 @@ import { RegistroPWA } from "@/components/pwa/registro-pwa";
 import { COLORES } from "@/lib/colores-marca";
 import { DESCRIPCION, MARCA } from "@/lib/marca";
 import { urlBaseFija } from "@/lib/sitio";
-import { clasesFuentes } from "./fuentes";
+import { inter } from "./fuentes";
 import "./globals.css";
 
 // Metadatos de todo el sitio. El título de cada página va como «{título} | Pidelo»; og:url y la base de las URL
@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${clasesFuentes} h-full antialiased`}
+      className={`${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}

@@ -51,7 +51,7 @@ export function NavInferior({ locales }: { locales: number }) {
       aria-label="Super admin (celular)"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-100/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden print:hidden"
     >
-      <div className="mx-auto flex h-16 max-w-xl items-center justify-around px-2">
+      <div className="mx-auto flex h-16 max-w-xl items-center justify-around px-2 max-[280px]:justify-start max-[280px]:overflow-x-auto">
         {enlaces(locales).map((e) => {
           const activo = e.activoEn(ruta);
           return (

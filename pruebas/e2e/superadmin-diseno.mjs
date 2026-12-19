@@ -52,7 +52,7 @@ ok((await p.$$eval("aside a[aria-current=page]", (a) => a.map((x) => x.textConte
 ok(await p.$eval("aside", (a) => a.textContent.includes("Pídelo by Starck Labs")), "pie «Pídelo by Starck Labs»");
 ok((await p.$eval("header nav[aria-label=Ubicación]", (n) => n.textContent).catch(() => "")).includes("Locales"), "migas: Super admin › Locales");
 const fuente = await p.$eval("h1", (h) => getComputedStyle(h).fontFamily);
-ok(/jakarta/i.test(fuente), `títulos en Plus Jakarta Sans (${fuente.split(",")[0]})`);
+ok(/inter/i.test(fuente), `títulos en Inter Variable (${fuente.split(",")[0]})`);
 ok(/inter/i.test(await p.$eval("main p", (e) => getComputedStyle(e).fontFamily)), "texto en Inter");
 ok((await p.$$("section[aria-label='Resumen de locales'] > div")).length === 4, "4 cifras de resumen");
 const LI = `li[data-local="${SLUG}"]`;

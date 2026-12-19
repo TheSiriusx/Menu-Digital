@@ -61,7 +61,7 @@ export function VistaClientes({
                 <span className="font-medium">{c.pedidos}</span> {c.pedidos === 1 ? "pedido" : "pedidos"}
                 {c.pedidos >= 2 && <span className="ml-2 rounded-full bg-surface-100 px-2 py-0.5 text-xs">Recurrente</span>}
               </p>
-              <p className="w-24 text-sm font-medium sm:text-right">{formatUsd(c.total_usd)}</p>
+              <p className="w-24 text-sm font-medium tabular-nums sm:text-right">{formatUsd(c.total_usd)}</p>
               <p className="w-32 text-sm text-ink-muted sm:text-right">Última: {fechaCorta(dia(c.ultima_compra), anioActual)}</p>
             </li>
           ))}

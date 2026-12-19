@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { fuenteMarca } from "../fuente-marca";
 import { AvisoInstalar } from "@/components/pwa/aviso-instalar";
 import { Logo } from "@/components/brand/Logo";
 import { ESLOGAN, FIRMA } from "@/lib/marca";
@@ -12,7 +13,7 @@ export function MarcoAcceso({ titulo, descripcion, children }: { titulo: string;
       <div className="hidden flex-1 flex-col justify-between bg-brand p-[52px] text-accent lg:flex">
         <Logo variant="imagotipo" tone="reverso" width={168} className="-m-2" />
         <div className="max-w-[420px]">
-          <p className="font-display text-display text-accent">{ESLOGAN}</p>
+          <p className={`${fuenteMarca.className} text-display text-accent`}>{ESLOGAN}</p>
           <p className="mt-4 text-body-lg text-accent">
             Tu menú con enlace y QR, los pedidos por WhatsApp y precios en dólares y bolívares, desde el celular o la computadora.
           </p>
@@ -24,8 +25,8 @@ export function MarcoAcceso({ titulo, descripcion, children }: { titulo: string;
         <Logo variant="isologo" width={72} className="lg:hidden" />
         <div className="w-full max-w-[420px] rounded-brand border border-line bg-surface-200 p-6 sm:p-8">
           <div className="mb-6">
-            <h1 className="text-title text-ink">{titulo}</h1>
-            <p className="mt-2 text-[14.5px] text-ink-muted">{descripcion}</p>
+            <h1 className="text-screen text-ink">{titulo}</h1>
+            <p className="mt-2 text-sm text-ink-muted">{descripcion}</p>
           </div>
           {children}
         </div>

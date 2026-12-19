@@ -120,7 +120,7 @@ export function LineaDeslizable({ nombre, quitar, children }: {
         </div>
         <div
           ref={contenido}
-          className={`relative flex items-center gap-3 rounded-[14px] border border-borde bg-card p-3 ${distancia === 0 ? "motion-safe:transition-transform motion-safe:duration-150" : ""}`}
+          className={`relative flex items-center gap-3 rounded-[14px] border border-borde bg-card p-3 max-[280px]:grid ${distancia === 0 ? "motion-safe:transition-transform motion-safe:duration-150" : ""}`}
           style={{ transform: distancia ? `translateX(-${distancia}px)` : undefined }}
         >
           {children}

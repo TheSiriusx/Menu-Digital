@@ -30,16 +30,16 @@ function Detalle({ pedido, negocioId }: { pedido: Pedido; negocioId: string }) {
       <ul className="space-y-1">
         {pedido.items.map((i) => (
           <li key={i.id} className="flex justify-between gap-3">
-            <span>{i.cantidad} × {i.nombre_producto}</span>
-            <span className="shrink-0 text-ink-muted">{formatUsd(i.cantidad * i.precio_unitario_usd)}</span>
+            <span className="min-w-0 wrap-anywhere">{i.cantidad} × {i.nombre_producto}</span>
+            <span className="shrink-0 tabular-nums text-ink-muted">{formatUsd(i.cantidad * i.precio_unitario_usd)}</span>
           </li>
         ))}
       </ul>
-      <p className="flex justify-between gap-3 font-medium">
-        <span>Total</span>
-        <span>
-          {formatUsd(pedido.total_usd)}
-          {pedido.tasa_bs > 0 && <span className="font-normal text-ink-muted"> · {formatBs(usdToBs(pedido.total_usd, pedido.tasa_bs))}</span>}
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="text-item">Total</span>
+        <span className="text-right tabular-nums">
+          <span className="text-total">{formatUsd(pedido.total_usd)}</span>
+          {pedido.tasa_bs > 0 && <span className="block text-caption text-ink-muted">{formatBs(usdToBs(pedido.total_usd, pedido.tasa_bs))}</span>}
         </span>
       </p>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
@@ -64,7 +64,7 @@ function Detalle({ pedido, negocioId }: { pedido: Pedido; negocioId: string }) {
           </>
         )}
         <dt className="text-ink-muted">Tasa</dt>
-        <dd>{pedido.tasa_bs > 0 ? `Bs ${String(pedido.tasa_bs).replace(".", ",")} por $1 al momento del pedido` : "—"}</dd>
+        <dd className="tabular-nums">{pedido.tasa_bs > 0 ? `Bs ${String(pedido.tasa_bs).replace(".", ",")} por $1 al momento del pedido` : "—"}</dd>
       </dl>
 
       {acciones.length > 0 && (
@@ -118,20 +118,20 @@ export function VistaPedidos({
       <Titulo descripcion="Los pedidos que llegan por WhatsApp. Abre uno para ver el detalle y cambiar su estado.">Pedidos</Titulo>
 
       <form method="get" action={`${contexto.base}/pedidos`} className={`${tarjeta} mb-5 flex flex-wrap items-end gap-3`} aria-label="Filtrar pedidos">
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
           Estado
-          <select name="estado" defaultValue={filtros.estado ?? ""} className={`${estiloCampo} w-40!`}>
+          <select name="estado" defaultValue={filtros.estado ?? ""} className={`${estiloCampo} w-40! max-w-full max-[280px]:px-2`}>
             <option value="">Todos</option>
             {ESTADOS.map((e) => <option key={e} value={e}>{ETIQUETA_ESTADO[e]}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
           Desde
-          <input type="date" name="desde" defaultValue={filtros.desde ?? ""} className={`${estiloCampo} w-40!`} />
+          <input type="date" name="desde" defaultValue={filtros.desde ?? ""} className={`${estiloCampo} w-40! max-w-full max-[280px]:px-2`} />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
           Hasta
-          <input type="date" name="hasta" defaultValue={filtros.hasta ?? ""} className={`${estiloCampo} w-40!`} />
+          <input type="date" name="hasta" defaultValue={filtros.hasta ?? ""} className={`${estiloCampo} w-40! max-w-full max-[280px]:px-2`} />
         </label>
         <button type="submit" className={botonPrimario}>Filtrar</button>
         {hayFiltros && <Link href={`${contexto.base}/pedidos`} className="py-2.5 text-sm text-ink-muted underline">Quitar filtros</Link>}
@@ -157,10 +157,10 @@ export function VistaPedidos({
               <details>
                 <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{p.cliente_nombre || p.cliente_telefono}</span>
-                    <span className="block text-xs text-ink-muted">{fechaHora(p.created_at)}</span>
+                    <span className="block text-item wrap-anywhere">{p.cliente_nombre || p.cliente_telefono}</span>
+                    <span className="block text-caption text-ink-muted">{fechaHora(p.created_at)}</span>
                   </span>
-                  <span className="font-medium">{formatUsd(p.total_usd)}</span>
+                  <span className="text-price">{formatUsd(p.total_usd)}</span>
                   <EstadoPedidoBadge estado={p.estado} />
                 </summary>
                 <Detalle pedido={p} negocioId={panel.negocio.id} />

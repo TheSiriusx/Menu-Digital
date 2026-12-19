@@ -1,7 +1,4 @@
-import { fuentesMenu } from "./fuentes";
-
-// El menú público lleva la identidad del local, no la de Pidelo: «tema-menu» le devuelve su paleta cálida y sus
-// fuentes (ver globals.css), y «light» lo deja siempre en tema claro aunque el teléfono esté en modo oscuro.
+// El menú comparte la tipografía de Pidelo y conserva la paleta del local en tema claro.
 export default function LayoutMenu({ children }: LayoutProps<"/[slug]">) {
-  return <div className={`${fuentesMenu} tema-menu light flex flex-1 flex-col`}>{children}</div>;
+  return <div className="tema-menu light flex flex-1 flex-col">{children}</div>;
 }

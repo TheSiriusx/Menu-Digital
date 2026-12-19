@@ -41,7 +41,7 @@ async function PieMarca() {
   const base = await urlBase();
   return (
     <footer className="mt-12 flex justify-center">
-      <a href={base} aria-label={`Hecho con ${MARCA}`} className="flex flex-col items-center rounded-lg text-xs text-muted hover:text-foreground">
+      <a href={base} aria-label={`Hecho con ${MARCA}`} className="flex flex-col items-center rounded-lg text-caption text-muted hover:text-foreground">
         <span aria-hidden="true">Hecho con</span>
         <Logo variant="imagotipo" width={112} alt="" />
       </a>
@@ -57,7 +57,7 @@ function Insignia({ nombre, logo }: { nombre: string; logo: string | null }) {
   ) : (
     <div
       aria-hidden="true"
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(--acento) font-display text-base font-semibold text-(--sobre-acento)"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(--acento) text-base font-semibold text-(--sobre-acento)"
     >
       {iniciales(nombre)}
     </div>
@@ -82,7 +82,7 @@ export default async function MenuPage({ params }: Props) {
     return (
       <main style={estilo} className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-20 text-center">
         <Insignia nombre={negocio.nombre} logo={negocio.logo_url} />
-        <h1 className="text-2xl leading-tight">{negocio.nombre}</h1>
+        <h1 className="text-screen wrap-anywhere">{negocio.nombre}</h1>
         <p className="max-w-xs text-muted">Menú temporalmente no disponible. Vuelve a intentarlo más tarde.</p>
         <PieMarca />
       </main>
@@ -105,22 +105,22 @@ export default async function MenuPage({ params }: Props) {
           <div className="flex min-w-0 flex-1 flex-row-reverse items-start justify-between gap-3 sm:flex-row sm:items-center sm:justify-start sm:gap-4">
             <Insignia nombre={negocio.nombre} logo={negocio.logo_url} />
             <div className="min-w-0">
-            <h1 className="font-display text-[29px] leading-tight text-(--acento-texto) sm:text-3xl lg:text-[40px]">{negocio.nombre}</h1>
-            {negocio.descripcion && <p className="mt-1.5 text-[13px] text-muted">{negocio.descripcion}</p>}
+            <h1 className="text-screen wrap-anywhere text-(--acento-texto)">{negocio.nombre}</h1>
+            {negocio.descripcion && <p className="mt-1.5 text-sm text-muted">{negocio.descripcion}</p>}
             {estado ? (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
+              <p className="mt-1.5 flex items-center gap-1.5 text-caption text-muted">
                 <span aria-hidden="true" className={`h-[7px] w-[7px] rounded-full ${estado.abierto ? "bg-exito" : "bg-muted"}`} />
                 {estado.texto}
               </p>
             ) : (
-              negocio.horario && <p className="mt-1.5 text-[13px] text-muted">{negocio.horario}</p>
+              negocio.horario && <p className="mt-1.5 text-caption text-muted">{negocio.horario}</p>
             )}
             </div>
           </div>
-          {negocio.tasa_bs > 0 && <p className="hidden pt-2 text-right text-xs text-muted tabular-nums sm:block">Tasa del día<br />{formatBs(negocio.tasa_bs)} por $1</p>}
+          {negocio.tasa_bs > 0 && <p className="hidden pt-2 text-right text-caption text-muted tabular-nums sm:block">Tasa del día<br />{formatBs(negocio.tasa_bs)} por $1</p>}
         </div>
         {negocio.tasa_bs > 0 && (
-          <p className="mt-3 text-xs text-muted tabular-nums sm:hidden">Tasa del día: {formatBs(negocio.tasa_bs)} por $1</p>
+          <p className="mt-3 text-caption text-muted tabular-nums sm:hidden">Tasa del día: {formatBs(negocio.tasa_bs)} por $1</p>
         )}
       </header>
       <div

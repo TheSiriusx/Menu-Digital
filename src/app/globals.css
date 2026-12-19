@@ -87,24 +87,51 @@
   --color-borde: var(--borde);
   --color-exito: var(--exito);
 
-  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Escala tipográfica de Pidelo. Los titulares van además con font-display (Fredoka 600). */
+/* Escala tipográfica compartida por la carta, el acceso y los paneles. */
 @theme {
   --text-display-xl: clamp(2.5rem, 1.6rem + 3.6vw, 4rem);
   --text-display-xl--line-height: 0.94;
   --text-display: clamp(1.875rem, 1.4rem + 1.9vw, 2.5rem);
   --text-display--line-height: 1.1;
-  --text-title: 1.5rem;
-  --text-title--line-height: 1.875rem;
+  --text-screen: clamp(1.75rem, 1.65rem + 0.45vw, 2rem);
+  --text-screen--line-height: 1.2;
+  --text-title: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+  --text-title--line-height: 1.25;
   --text-body-lg: 1.125rem;
   --text-body-lg--line-height: 1.75rem;
   --text-body: 1rem;
   --text-body--line-height: 1.5rem;
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.125rem;
+}
+
+@utility text-control {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 600;
+}
+
+@utility text-item {
+  font-size: var(--text-body);
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+@utility text-price {
+  font-size: var(--text-body);
+  line-height: 1.25;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility text-total {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Forma de marca: la P es un globo de conversación, con la esquina inferior izquierda recta. Se repite en
@@ -130,7 +157,7 @@ html {
 body {
   background: var(--surface-100);
   color: var(--ink);
-  font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* Márgenes seguros del notch, las esquinas y la barra de inicio (con viewport-fit=cover; fuera del iPhone valen 0). */
@@ -149,13 +176,11 @@ body {
   h1,
   h2,
   h3 {
-    /* Directo de next/font (y no de --font-display) para que dentro de .tema-menu se resuelva a Fraunces. */
-    font-family: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
     font-weight: 600;
   }
 }
 
-/* Menú público de cada local: su paleta cálida, sus fuentes y su color de acento (--acento, que elige el dueño;
+/* Menú público de cada local: su paleta cálida y su color de acento (--acento, que elige el dueño;
    sin color, el azul de Pidelo). Sobre el acento se escribe con --sobre-acento (deep o surface-100, el que dé
    ≥ 4,5:1) y como texto sobre fondo claro se usa --acento-texto (el acento, oscurecido si hace falta). El verde de
    «disponible» es fijo: es un estado, no la marca. Siempre en tema claro (lleva también la clase «light»). */
@@ -182,13 +207,8 @@ body:has(.tema-menu) {
   --sobre-acento: var(--surface-100);
   --acento-texto: var(--brand);
   --acento-suave: color-mix(in srgb, var(--acento) 12%, transparent);
-  /* Con «@theme inline», font-display y font-sans usan directamente las variables de next/font: se redirigen
-     aquí para que dentro del menú sean Fraunces y Work Sans. */
-  --font-fredoka: var(--font-fraunces);
-  --font-nunito: var(--font-work-sans);
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-work-sans), ui-sans-serif, system-ui, sans-serif;
 }
 .tema-menu :focus-visible {
   outline-color: var(--acento, var(--foreground));

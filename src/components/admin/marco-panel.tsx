@@ -24,18 +24,18 @@ export function Cascaron({
     <div className="tema-operacion flex min-h-dvh flex-1 flex-col bg-surface-100 lg:flex-row">
       <aside className="shrink-0 border-b border-line bg-surface-200 px-4 pt-4 pb-2 print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[236px] lg:flex-col lg:gap-7 lg:border-r lg:border-b-0 lg:px-[18px] lg:py-[26px]">
         <Logo variant="imagotipo" width={112} className="-ml-1 mb-2 block lg:mb-0" />
-        <header className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-surface-100 p-2.5 print:hidden lg:mb-0">
+        <header className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-surface-100 p-2.5 print:hidden lg:mb-0 max-[280px]:flex-wrap">
           {marca.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={marca.logo} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
           ) : (
-            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent font-display text-[15px] text-deep">
+            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-[15px] text-deep">
               {iniciales(marca.nombre)}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 text-[14.5px] font-bold leading-tight">{marca.nombre}</p>
-            <p className="text-[11.5px] text-ink-muted">{marca.subtitulo}</p>
+            <p className="line-clamp-2 text-sm font-bold leading-tight max-[280px]:line-clamp-none max-[280px]:wrap-anywhere">{marca.nombre}</p>
+            <p className="text-caption text-ink-muted">{marca.subtitulo}</p>
           </div>
           <form action={cerrarSesion}>
             <button type="submit" className="rounded-[8px] border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-100 hover:text-ink">

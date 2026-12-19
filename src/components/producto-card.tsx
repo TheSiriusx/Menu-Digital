@@ -54,7 +54,7 @@ export function Miniatura({ producto, tam, apagada = false }: { producto: Produc
   ) : (
     <div
       aria-hidden="true"
-      className={`${tam} flex shrink-0 items-center justify-center rounded-xl bg-surface font-display text-2xl font-semibold text-muted`}
+      className={`${tam} flex shrink-0 items-center justify-center rounded-xl bg-surface text-2xl font-semibold text-muted`}
     >
       {producto.nombre.charAt(0).toUpperCase()}
     </div>
@@ -84,14 +84,14 @@ export function ProductoCard({
   };
 
   return (
-    <li className={`flex min-h-[104px] items-center gap-3 rounded-[18px] border border-borde bg-card p-2 lg:min-h-0 lg:flex-col lg:items-stretch lg:gap-1.5 lg:p-2.5 ${agotado ? "opacity-55" : ""} ${onAbrirFicha ? "relative" : ""}`}>
+    <li className={`flex min-h-[104px] items-center gap-3 rounded-[18px] border border-borde bg-card p-2 lg:min-h-0 lg:flex-col lg:items-stretch lg:gap-1.5 lg:p-2.5 max-[280px]:flex-col max-[280px]:items-stretch ${agotado ? "opacity-55" : ""} ${onAbrirFicha ? "relative" : ""}`}>
       {producto.foto_url && <Miniatura producto={producto} tam="h-[88px] w-[88px] lg:aspect-square lg:h-auto lg:w-full" apagada={agotado} />}
       <div className="min-w-0 flex-1 lg:px-1">
-        <h3 className="font-display text-[17px] font-semibold leading-[1.15] lg:text-[15px] lg:leading-snug">{producto.nombre}</h3>
-        {producto.descripcion && <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted">{producto.descripcion}</p>}
+        <h3 className="text-item wrap-anywhere">{producto.nombre}</h3>
+        {producto.descripcion && <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted">{producto.descripcion}</p>}
         {(!desde || !agotado) && <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
-          <span className="text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{desde ? "Desde " : ""}{formatUsd(producto.precio_usd)}</span>
-          {tasaBs > 0 && <span className="text-xs text-muted tabular-nums">{formatBs(usdToBs(producto.precio_usd, tasaBs))}</span>}
+          <span className="text-price text-(--acento-texto)">{desde ? "Desde " : ""}{formatUsd(producto.precio_usd)}</span>
+          {tasaBs > 0 && <span className="text-caption text-muted tabular-nums">{formatBs(usdToBs(producto.precio_usd, tasaBs))}</span>}
         </p>}
       </div>
 
@@ -109,7 +109,7 @@ export function ProductoCard({
           onClick={(e) => botonFicha ? abrir(e.currentTarget) : onCambiar?.(1)}
           aria-label={botonFicha ? `Elegir tamaño de ${producto.nombre}` : `Agregar ${producto.nombre}`}
           aria-haspopup={botonFicha ? "dialog" : undefined}
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--acento) text-2xl leading-none text-(--sobre-acento) lg:h-8 lg:w-8 lg:self-end lg:text-xl ${botonFicha ? "after:absolute after:inset-0 after:rounded-[18px] focus-visible:after:outline-2 focus-visible:after:outline-(--acento-texto)" : "relative"}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--acento) text-2xl leading-none text-(--sobre-acento) lg:h-8 lg:w-8 lg:self-end lg:text-xl max-[280px]:self-end ${botonFicha ? "after:absolute after:inset-0 after:rounded-[18px] focus-visible:after:outline-2 focus-visible:after:outline-(--acento-texto)" : "relative"}`}
         >
           +
         </button>

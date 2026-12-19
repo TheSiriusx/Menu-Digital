@@ -9,4 +9,4 @@ export const estiloCampo =
 // Botón primario de Pidelo para enlaces y botones que no son <Boton>: brand con texto accent, forma de marca y al
 // menos 44 px de alto.
 export const botonPrimario =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-brand-sm bg-brand px-5 py-2.5 text-[14.5px] font-bold text-accent hover:bg-deep disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-brand-sm bg-brand px-5 py-2.5 text-control text-accent hover:bg-deep disabled:opacity-60";

@@ -374,18 +374,18 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
 
         {categoriasVisibles.map((c) => (
           <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-24 pt-4 lg:scroll-mt-16">
-            <h2 className="mb-3 mt-2 font-display text-xl font-semibold sm:text-2xl">{c.nombre}</h2>
+            <h2 className="mb-3 mt-2 text-title wrap-anywhere">{c.nombre}</h2>
             {lista(c.productos)}
           </section>
         ))}
 
-        {otrosVisibles.length > 0 && <section id="cat-otros" className="scroll-mt-24 pt-6 lg:scroll-mt-16"><h2 className="mb-3 font-display text-xl font-semibold sm:text-2xl">Otros</h2>{lista(otrosVisibles)}</section>}
+        {otrosVisibles.length > 0 && <section id="cat-otros" className="scroll-mt-24 pt-6 lg:scroll-mt-16"><h2 className="mb-3 text-title wrap-anywhere">Otros</h2>{lista(otrosVisibles)}</section>}
         {pie}
       </main>
       </div>
 
       <aside aria-label="Tu pedido" className="sticky top-5 hidden rounded-2xl border border-borde bg-card p-5 lg:block">
-        <h2 className="font-display text-3xl font-semibold">Tu pedido</h2>
+        <h2 className="text-title">Tu pedido</h2>
         {lineas.length === 0 ? (
           <p className="mt-5 rounded-xl bg-surface p-4 text-sm text-muted">Elige tus productos para comenzar tu pedido.</p>
         ) : (
@@ -397,19 +397,19 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               {lineas.map(({ producto, cantidad, subtotalUsd }) => (
                 <li key={producto.id} className="flex items-start justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="font-display text-base font-semibold">{grupoPorProducto.get(producto.id)?.nombre ?? producto.nombre}</p>
+                    <p className="text-item wrap-anywhere">{grupoPorProducto.get(producto.id)?.nombre ?? producto.nombre}</p>
                     {etiquetaPorProducto.has(producto.id) && <p className="text-sm text-muted">{etiquetaPorProducto.get(producto.id)}</p>}
                     <div className="mt-2"><Cantidad nombre={nombres[producto.id] ?? producto.nombre} cantidad={cantidad} onCambiar={(d) => cambiar(producto.id, d)} compacto /></div>
                   </div>
-                  <span className="shrink-0 font-semibold tabular-nums">{formatUsd(subtotalUsd)}</span>
+                  <span className="shrink-0 text-price">{formatUsd(subtotalUsd)}</span>
                 </li>
               ))}
             </ul>
-            {datos.entrega === 'domicilio' && <p className="flex justify-between gap-2 border-t border-borde pt-3 text-sm text-muted"><span>Delivery</span><span>{envio !== null ? formatUsd(envio) : 'Por confirmar'}</span></p>}
-            <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-borde pt-4"><span className="font-display text-xl font-semibold">Total</span><span className="text-right"><span className="block font-display text-2xl font-semibold tabular-nums">{formatUsd(totalConEnvio)}</span>{tasa > 0 && <span className="text-xs text-muted">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}</span></div>
-            {datos.entrega === 'domicilio' && envio === null && <p className="mt-2 text-xs text-muted">El costo de delivery será confirmado por el local.</p>}
-            <button type="button" onClick={abrirPedido} className="mt-5 w-full rounded-xl bg-(--acento) px-4 py-4 font-semibold text-(--sobre-acento)">Continuar con WhatsApp</button>
-            <p className="mt-3 text-center text-xs text-muted">El negocio confirma por WhatsApp.</p>
+            {datos.entrega === 'domicilio' && <p className="flex justify-between gap-2 border-t border-borde pt-3 text-sm text-muted"><span>Delivery</span><span className="tabular-nums">{envio !== null ? formatUsd(envio) : 'Por confirmar'}</span></p>}
+            <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-borde pt-4"><span className="text-item">Total</span><span className="text-right"><span className="block text-total">{formatUsd(totalConEnvio)}</span>{tasa > 0 && <span className="text-caption text-muted">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}</span></div>
+            {datos.entrega === 'domicilio' && envio === null && <p className="mt-2 text-caption text-muted">El costo de delivery será confirmado por el local.</p>}
+            <button type="button" onClick={abrirPedido} className="mt-5 w-full rounded-xl bg-(--acento) px-4 py-4 text-control text-(--sobre-acento)">Continuar con WhatsApp</button>
+            <p className="mt-3 text-center text-caption text-muted">El negocio confirma por WhatsApp.</p>
           </>
         )}
       </aside>
@@ -420,10 +420,10 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           <button
             type="button"
             onClick={abrirPedido}
-            className="flex w-full items-center justify-between rounded-[14px] bg-(--acento) px-4.5 py-3.5 text-(--sobre-acento)"
+            className="flex w-full flex-wrap items-center justify-between gap-x-2 rounded-[14px] bg-(--acento) px-4.5 py-3.5 text-(--sobre-acento)"
           >
             <span className="text-sm font-medium">Ver pedido · {articulos}</span>
-            <span className="flex items-center gap-2 text-[15px] font-semibold tabular-nums">
+            <span className="flex items-center gap-2 text-price">
               {formatUsd(total)}
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
             </span>
@@ -443,13 +443,13 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           <img src={fotoFicha} alt="" className="aspect-[16/9] max-h-52 w-full object-cover" />
         )}
         <button type="button" aria-label="Cerrar opciones" onClick={cerrarFicha} className="absolute top-3 right-3 grid size-11 place-items-center rounded-full border border-borde bg-card text-2xl">×</button>
-        <form className="space-y-5 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onSubmit={(e) => {
+        <form className="space-y-5 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-[280px]:px-3" onSubmit={(e) => {
           e.preventDefault();
           if (ficha.current?.dataset.cerrando || !varianteElegida?.disponible || cantidadOpcion > cantidadDisponible) return;
           cambiar(varianteElegida.id, cantidadOpcion);
           cerrarFicha();
         }}>
-          <h2 id="titulo-variante" className={`font-display text-2xl font-semibold ${fotoFicha ? "" : "pr-12"}`}>{platoFicha?.producto.nombre}</h2>
+          <h2 id="titulo-variante" className={`text-title wrap-anywhere ${fotoFicha ? "" : "pr-12"}`}>{platoFicha?.producto.nombre}</h2>
           {platoFicha?.producto.descripcion && <p className="text-sm text-muted">{platoFicha.producto.descripcion}</p>}
           {grupoActivo ? <fieldset className="space-y-2">
             <legend className="mb-2 text-base font-semibold">Elige una variante</legend>
@@ -457,7 +457,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               const p = porId.get(o.producto_id);
               if (!p) return null;
               return (
-                <label key={p.id} className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border p-3 ${opcion === p.id ? "border-(--acento) bg-[color-mix(in_srgb,var(--acento)_10%,var(--card))]" : "border-borde"} ${p.disponible ? "cursor-pointer" : "opacity-50"}`}>
+                <label key={p.id} className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border p-3 max-[280px]:flex-wrap ${opcion === p.id ? "border-(--acento) bg-[color-mix(in_srgb,var(--acento)_10%,var(--card))]" : "border-borde"} ${p.disponible ? "cursor-pointer" : "opacity-50"}`}>
                   <span className="flex items-center gap-2 font-medium">
                     <input type="radio" name="variante" value={p.id} checked={opcion === p.id} disabled={!p.disponible} onChange={() => {
                       setOpcion(p.id);
@@ -465,24 +465,24 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
                     }} className="accent-(--acento)" />
                     {o.etiqueta}{!p.disponible && " · Agotado"}
                   </span>
-                  <span className="shrink-0 text-right font-semibold tabular-nums">
+                  <span className="shrink-0 text-right text-price max-[280px]:ml-auto">
                     {formatUsd(p.precio_usd)}
-                    {tasa > 0 && <small className="block font-normal text-muted">{formatBs(usdToBs(p.precio_usd, tasa))}</small>}
+                    {tasa > 0 && <small className="block text-caption font-normal text-muted">{formatBs(usdToBs(p.precio_usd, tasa))}</small>}
                   </span>
                 </label>
               );
             })}
-          </fieldset> : varianteElegida && <p className="font-semibold tabular-nums">
+          </fieldset> : varianteElegida && <p className="text-price">
             {formatUsd(varianteElegida.precio_usd)}
-            {tasa > 0 && <span className="ml-2 text-sm font-normal text-muted">{formatBs(usdToBs(varianteElegida.precio_usd, tasa))}</span>}
+            {tasa > 0 && <span className="ml-2 text-caption font-normal text-muted">{formatBs(usdToBs(varianteElegida.precio_usd, tasa))}</span>}
           </p>}
-          {(grupoActivo || varianteElegida?.disponible) && <div className="flex items-center justify-between gap-3">
+          {(grupoActivo || varianteElegida?.disponible) && <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-semibold">Cantidad</span>
             <Cantidad nombre={nombres[opcion] ?? platoFicha?.producto.nombre ?? "producto"} cantidad={cantidadOpcion}
               onCambiar={(d) => setCantidadOpcion((n) => Math.max(1, Math.min(cantidadDisponible, n + d)))} />
           </div>}
           {opcion && cantidadDisponible === 0 && <p className="text-sm text-muted">Ya tienes el máximo de esta variante en tu pedido.</p>}
-          <button type="submit" disabled={!varianteElegida?.disponible || cantidadOpcion > cantidadDisponible} className="w-full rounded-xl bg-(--acento) px-4 py-3 font-semibold text-(--sobre-acento) disabled:opacity-50">
+          <button type="submit" disabled={!varianteElegida?.disponible || cantidadOpcion > cantidadDisponible} className="w-full rounded-xl bg-(--acento) px-4 py-3 text-control tabular-nums text-(--sobre-acento) disabled:opacity-50">
             {varianteElegida && !varianteElegida.disponible ? "Agotado" : `Agregar${totalVariante !== null ? ` · ${formatUsd(totalVariante)}` : ""}`}
           </button>
         </form>
@@ -505,11 +505,11 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
             >
               <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
             </button>
-            <h2 className="font-display text-xl font-semibold">Tu pedido</h2>
+            <h2 className="text-title">Tu pedido</h2>
           </div>
 
-          <div className="flex-1 space-y-2.5 overflow-y-auto px-5 pt-2 pb-5">
-            <p className="text-xs text-muted lg:hidden">Desliza un producto a la izquierda para quitarlo.</p>
+          <div className="flex-1 space-y-2.5 overflow-y-auto px-5 pt-2 pb-5 max-[280px]:px-3">
+            <p className="text-caption text-muted lg:hidden">Desliza un producto a la izquierda para quitarlo.</p>
             <ul>
               {lineas.map((l) => (
                 <LineaDeslizable
@@ -519,45 +519,45 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
                 >
                   <Miniatura producto={{ ...l.producto, foto_url: grupoPorProducto.get(l.producto.id)?.foto_url ?? l.producto.foto_url }} tam="h-[52px] w-[52px]" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[14.5px] font-semibold">{grupoPorProducto.get(l.producto.id)?.nombre ?? l.producto.nombre}</p>
+                    <p className="text-item wrap-anywhere">{grupoPorProducto.get(l.producto.id)?.nombre ?? l.producto.nombre}</p>
                     {etiquetaPorProducto.has(l.producto.id) && <p className="text-sm font-medium text-muted">{etiquetaPorProducto.get(l.producto.id)}</p>}
-                    <p className="mt-0.5 text-[12.5px] text-muted tabular-nums">
+                    <p className="mt-0.5 text-caption text-muted tabular-nums">
                       {l.cantidad} × {formatUsd(l.producto.precio_usd)}
                     </p>
                     <div className="mt-1.5">
                       <Cantidad nombre={nombres[l.producto.id] ?? l.producto.nombre} cantidad={l.cantidad} onCambiar={(delta) => cambiar(l.producto.id, delta)} compacto />
                     </div>
                   </div>
-                  <span className="shrink-0 text-[14.5px] font-semibold text-(--acento-texto) tabular-nums">{formatUsd(l.subtotalUsd)}</span>
+                  <span className="shrink-0 text-price text-(--acento-texto) max-[280px]:justify-self-end">{formatUsd(l.subtotalUsd)}</span>
                 </LineaDeslizable>
               ))}
             </ul>
 
             <div className="rounded-[14px] border border-borde bg-card p-4">
-              <div className="flex justify-between py-1 text-[13.5px] text-muted">
+              <div className="flex flex-wrap justify-between gap-x-2 py-1 text-sm text-muted">
                 <span>Subtotal</span>
                 <span className="tabular-nums">{formatUsd(total)}</span>
               </div>
               {tasa > 0 && (
-                <div className="flex justify-between py-1 text-[13.5px] text-muted">
+                <div className="flex flex-wrap justify-between gap-x-2 py-1 text-sm text-muted">
                   <span>Tasa del día</span>
                   <span className="tabular-nums">{formatBs(tasa)} / $</span>
                 </div>
               )}
-              {datos.entrega === "domicilio" && <div className="flex justify-between gap-3 py-1 text-[13.5px] text-muted"><span>Delivery</span><span className="text-right">{envio !== null ? formatUsd(envio) : "Por confirmar según tu dirección"}</span></div>}
+              {datos.entrega === "domicilio" && <div className="flex justify-between gap-3 py-1 text-sm text-muted"><span>Delivery</span><span className="text-right tabular-nums">{envio !== null ? formatUsd(envio) : "Por confirmar según tu dirección"}</span></div>}
               <div className="my-2.5 h-px bg-borde" />
-              <div className="flex items-baseline justify-between">
-                <span className="text-[15px] font-semibold">Total</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-item">Total</span>
                 <span className="text-right">
-                  <span className="block font-display text-[22px] font-semibold text-(--acento-texto) tabular-nums">{formatUsd(totalConEnvio)}</span>
-                  {tasa > 0 && <span className="block text-xs text-muted tabular-nums">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}
+                  <span className="block text-total text-(--acento-texto)">{formatUsd(totalConEnvio)}</span>
+                  {tasa > 0 && <span className="block text-caption text-muted tabular-nums">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}
                 </span>
               </div>
-              {datos.entrega === "domicilio" && envio === null && <p className="mt-2 text-xs text-muted">El total no incluye el costo de delivery, que confirmará el local.</p>}
+              {datos.entrega === "domicilio" && envio === null && <p className="mt-2 text-caption text-muted">El total no incluye el costo de delivery, que confirmará el local.</p>}
             </div>
 
-            <div className="space-y-4 rounded-[14px] border border-borde bg-card p-4">
-              <label className="block text-[13px] font-semibold">
+            <div className="space-y-4 rounded-[14px] border border-borde bg-card p-4 max-[280px]:p-3">
+              <label className="block text-caption font-semibold">
                 Tu nombre
                 <input
                   required
@@ -570,8 +570,8 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               </label>
 
               <fieldset>
-                <legend className="text-[13px] font-semibold">¿Cómo lo recibes?</legend>
-                <div className={`mt-1.5 grid gap-2 ${soloRetiro ? "grid-cols-1" : "grid-cols-2"}`}>
+                <legend className="text-caption font-semibold">¿Cómo lo recibes?</legend>
+                <div className={`mt-1.5 grid gap-2 max-[280px]:grid-cols-1 ${soloRetiro ? "grid-cols-1" : "grid-cols-2"}`}>
                   {(
                     [
                       ["retiro", "Retiro en el local"],
@@ -596,10 +596,10 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
                   ))}
                 </div>
               </fieldset>
-              {datos.entrega === "domicilio" && delivery.condiciones && <p className="text-xs text-muted">{delivery.condiciones}</p>}
+              {datos.entrega === "domicilio" && delivery.condiciones && <p className="text-caption text-muted">{delivery.condiciones}</p>}
 
               {datos.entrega === "domicilio" && (
-                <label className="block text-[13px] font-semibold">
+                <label className="block text-caption font-semibold">
                   Dirección de entrega
                   <input
                     required
@@ -612,7 +612,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
                 </label>
               )}
 
-              <label className="block text-[13px] font-semibold">
+              <label className="block text-caption font-semibold">
                 Notas (opcional)
                 <textarea
                   rows={2}
@@ -635,7 +635,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               <button
                 type="submit"
                 disabled={enviando}
-                className="flex w-full items-center justify-center gap-2.5 rounded-[14px] bg-exito p-[15px] text-[15px] font-semibold text-white disabled:opacity-70"
+                className="flex w-full items-center justify-center gap-2.5 rounded-[14px] bg-exito p-[15px] text-control text-white disabled:opacity-70"
               >
                 <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.4 1.26 4.83L2 22l5.34-1.29a9.9 9.9 0 0 0 4.7 1.19h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2Zm5.8 14.1c-.24.68-1.4 1.3-1.94 1.38-.5.08-1.13.11-1.82-.11a16 16 0 0 1-1.66-.61c-2.93-1.27-4.84-4.2-4.99-4.4-.15-.19-1.2-1.6-1.2-3.05s.75-2.16 1.02-2.45c.26-.29.58-.36.77-.36h.55c.18 0 .42-.03.64.5.24.58.82 2 .89 2.15.08.15.13.32.02.51-.1.19-.15.31-.3.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.3.77 1.28 1.66 2.08 1.14 1.02 2.1 1.34 2.4 1.5.3.15.47.13.64-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.5.22.57.35.08.13.08.75-.16 1.43Z" /></svg>
                 {enviando ? "Abriendo WhatsApp…" : "Enviar pedido por WhatsApp"}

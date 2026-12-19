@@ -47,20 +47,20 @@ export function FormularioAcceso() {
   return (
     <form action={ejecutar} onSubmit={validar} noValidate className="flex flex-col gap-4" onInput={() => setOcultarAviso(true)}>
       {estado.error && !ocultarAviso && (
-        <p role="alert" className="flex items-center gap-2 rounded-[10px] bg-danger/10 px-3.5 py-3 text-[13px] font-medium text-danger">
+        <p role="alert" className="flex items-center gap-2 rounded-[10px] bg-danger/10 px-3.5 py-3 text-caption font-medium text-danger">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16h.01" /></svg>
           {estado.error}
         </p>
       )}
 
       <label className="block">
-        <span className="mb-1.5 block text-[13px] font-semibold">Correo</span>
+        <span className="mb-1.5 block text-caption font-semibold">Correo</span>
         <input name="correo" type="email" autoComplete="username" placeholder="tunegocio@correo.com" className={campo(errores.correo)} aria-invalid={errores.correo || undefined} />
         {errores.correo && <span className="mt-1.5 block text-xs text-danger">Escribe un correo válido.</span>}
       </label>
 
       <label className="block">
-        <span className="mb-1.5 block text-[13px] font-semibold">Contraseña</span>
+        <span className="mb-1.5 block text-caption font-semibold">Contraseña</span>
         <span className="relative block">
           <input
             name="clave"
