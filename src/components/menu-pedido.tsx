@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type TouchEvent } from "react";
+import { flushSync } from "react-dom";
 import { guardarPedidoWeb } from "@/app/[slug]/actions";
 import { Cantidad, Miniatura, ProductoCard } from "@/components/producto-card";
 import { TabsCategorias } from "@/components/tabs-categorias";
@@ -37,6 +38,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const { carrito, cambiar } = useCarrito(negocio.slug);
   const dialogo = useRef<HTMLDialogElement>(null);
   const ficha = useRef<HTMLDialogElement>(null);
+  const animacionFicha = useRef<Animation | null>(null);
   const [grupoActivo, setGrupoActivo] = useState<GrupoMenu | null>(null);
   const [opcion, setOpcion] = useState("");
   const [cantidadOpcion, setCantidadOpcion] = useState(1);
@@ -142,6 +144,34 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
     return !termino && id !== activaMovil ? "hidden lg:block" : "";
   }
 
+  function abrirFicha(grupo: GrupoMenu, tarjeta?: HTMLLIElement) {
+    const dialog = ficha.current;
+    if (!dialog || dialog.open) return;
+
+    const origen = tarjeta?.getBoundingClientRect();
+    animacionFicha.current?.cancel();
+    flushSync(() => {
+      setGrupoActivo(grupo);
+      setOpcion("");
+      setCantidadOpcion(1);
+    });
+
+    dialog.showModal();
+    if (!origen?.width || !origen.height || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const destino = dialog.getBoundingClientRect();
+    if (!destino.width || !destino.height) return;
+    const desplazamiento = `translate(${origen.left - destino.left}px, ${origen.top - destino.top}px)`;
+    const escala = `scale(${origen.width / destino.width}, ${origen.height / destino.height})`;
+    animacionFicha.current = dialog.animate(
+      [
+        { transform: `${desplazamiento} ${escala}`, opacity: 0.45 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 300, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" },
+    );
+  }
+
   // Si se quita el último producto con el pedido abierto, se cierra solo.
   useEffect(() => {
     if (lineas.length === 0) dialogo.current?.close();
@@ -193,7 +223,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           const disponibles = miembros.filter((x) => x.disponible);
           const base = disponibles[0] ?? p;
           const tarjeta = { ...base, nombre: grupo.nombre, descripcion: grupo.descripcion, disponible: disponibles.length > 0, precio_usd: disponibles.length ? Math.min(...disponibles.map((x) => x.precio_usd)) : base.precio_usd, foto_url: fotoGrupo(grupo) };
-          return <ProductoCard key={grupo.id} producto={tarjeta} tasaBs={tasa} cantidad={0} desde onCambiar={() => { setGrupoActivo(grupo); setOpcion(""); setCantidadOpcion(1); ficha.current?.showModal(); }} />;
+          return <ProductoCard key={grupo.id} producto={tarjeta} tasaBs={tasa} cantidad={0} desde onCambiar={(_, tarjeta) => abrirFicha(grupo, tarjeta)} />;
         }
         return (
         <ProductoCard
@@ -286,7 +316,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
         </div>
       )}
 
-      <dialog ref={ficha} aria-labelledby="titulo-variante" className="mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-3xl bg-card p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-2xl">
+      <dialog ref={ficha} aria-labelledby="titulo-variante" className="ficha-variantes origin-top-left mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-3xl bg-card p-0 text-foreground sm:m-auto sm:max-w-md sm:rounded-2xl">
         {fotoFicha && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={fotoFicha} alt="" className="aspect-[16/9] max-h-52 w-full object-cover" />

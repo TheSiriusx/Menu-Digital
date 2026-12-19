@@ -249,3 +249,22 @@ body:has(.tema-menu) {
     translate: 0 1px;
   }
 }
+
+
+.ficha-variantes::backdrop {
+  background-color: rgb(0 0 0 / 34%);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes ficha-variantes-fondo {
+  from {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ficha-variantes[open]::backdrop {
+    animation: ficha-variantes-fondo 260ms ease-out;
+  }
+}
