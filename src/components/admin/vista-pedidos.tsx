@@ -23,8 +23,14 @@ function enlacePagina(base: string, f: FiltrosPedidos, pagina: number) {
   return `${base}/pedidos${texto ? `?${texto}` : ""}`;
 }
 
+function totalPedido(pedido: Pedido) {
+  return pedido.total_usd + (pedido.delivery_usd ?? 0);
+}
+
 function Detalle({ pedido, negocioId }: { pedido: Pedido; negocioId: string }) {
   const acciones = TRANSICIONES[pedido.estado];
+  const domicilio = pedido.entrega === "domicilio";
+  const total = totalPedido(pedido);
   return (
     <div className="mt-3 space-y-3 border-t border-line pt-3 text-sm">
       <ul className="space-y-1">
@@ -35,11 +41,23 @@ function Detalle({ pedido, negocioId }: { pedido: Pedido; negocioId: string }) {
           </li>
         ))}
       </ul>
+      {domicilio && (
+        <dl className="space-y-1 text-ink-muted">
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <dt>Subtotal</dt>
+            <dd className="tabular-nums">{formatUsd(pedido.total_usd)}</dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <dt>Delivery</dt>
+            <dd className="tabular-nums">{pedido.delivery_usd === null ? "Por confirmar" : formatUsd(pedido.delivery_usd)}</dd>
+          </div>
+        </dl>
+      )}
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-item">Total</span>
+        <span className="text-item">{domicilio && pedido.delivery_usd === null ? "Total sin delivery" : "Total"}</span>
         <span className="text-right tabular-nums">
-          <span className="text-total">{formatUsd(pedido.total_usd)}</span>
-          {pedido.tasa_bs > 0 && <span className="block text-caption text-ink-muted">{formatBs(usdToBs(pedido.total_usd, pedido.tasa_bs))}</span>}
+          <span className="text-total">{formatUsd(total)}</span>
+          {pedido.tasa_bs > 0 && <span className="block text-caption text-ink-muted">{formatBs(usdToBs(total, pedido.tasa_bs))}</span>}
         </span>
       </p>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
@@ -160,7 +178,7 @@ export function VistaPedidos({
                     <span className="block text-item wrap-anywhere">{p.cliente_nombre || p.cliente_telefono}</span>
                     <span className="block text-caption text-ink-muted">{fechaHora(p.created_at)}</span>
                   </span>
-                  <span className="text-price">{formatUsd(p.total_usd)}</span>
+                  <span className="text-price">{formatUsd(totalPedido(p))}</span>
                   <EstadoPedidoBadge estado={p.estado} />
                 </summary>
                 <Detalle pedido={p} negocioId={panel.negocio.id} />

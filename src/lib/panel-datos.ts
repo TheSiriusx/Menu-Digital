@@ -47,7 +47,7 @@ export async function cargarPedidos(negocioId: string, f: FiltrosPedidos): Promi
   let consulta = supabase
     .from("pedidos")
     .select(
-      "id, cliente_nombre, cliente_telefono, total_usd, tasa_bs, metodo_pago, estado, entrega, direccion, notas, created_at",
+      "id, cliente_nombre, cliente_telefono, total_usd, delivery_usd, tasa_bs, metodo_pago, estado, entrega, direccion, notas, created_at",
       { count: "exact" },
     )
     .eq("negocio_id", negocioId);
@@ -88,6 +88,7 @@ export async function cargarPedidos(negocioId: string, f: FiltrosPedidos): Promi
     pedidos: filas.map((p) => ({
       ...(p as unknown as Pedido),
       total_usd: num(p.total_usd),
+      delivery_usd: p.delivery_usd == null ? null : num(p.delivery_usd),
       tasa_bs: num(p.tasa_bs),
       items: items.get(p.id as string) ?? [],
     })),

@@ -18,7 +18,8 @@ export type Pedido = {
   id: string;
   cliente_nombre: string | null;
   cliente_telefono: string;
-  total_usd: number;
+  total_usd: number; // subtotal de productos
+  delivery_usd: number | null;
   tasa_bs: number;
   metodo_pago: string | null;
   estado: EstadoPedido;
