@@ -30,7 +30,7 @@ export async function PaginaMenu({ panel, contexto }: Props) {
 export async function PaginaPedidos({ panel, contexto, params }: Props & { params: Params }) {
   const filtros = leerFiltrosPedidos(params);
   const { pedidos, total } = await cargarPedidos(panel.negocio.id, filtros);
-  return <VistaPedidos panel={panel} pedidos={pedidos} total={total} filtros={filtros} contexto={contexto} />;
+  return <VistaPedidos ahora={Date.now()} panel={panel} pedidos={pedidos} total={total} filtros={filtros} contexto={contexto} />;
 }
 
 export async function PaginaClientes({ panel, contexto, params }: Props & { params: Params }) {

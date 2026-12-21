@@ -25,6 +25,16 @@ function enlacePagina(base: string, f: FiltrosPedidos, pagina: number) {
   return `${base}/pedidos${texto ? `?${texto}` : ""}`;
 }
 
+const MINUTOS_PARA_RESALTAR = 10;
+
+function textoEspera(minutos: number) {
+  if (minutos === 0) return "Menos de 1 min de espera";
+  if (minutos < 60) return `${minutos} min de espera`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return `${horas} h${resto ? ` ${resto} min` : ""} de espera`;
+}
+
 function totalPedido(pedido: Pedido) {
   return pedido.total_usd + (pedido.delivery_usd ?? 0);
 }
@@ -119,12 +129,14 @@ function Detalle({ pedido, negocioId }: { pedido: Pedido; negocioId: string }) {
 export function VistaPedidos({
   panel,
   pedidos,
+  ahora,
   total,
   filtros,
   contexto,
 }: {
   panel: Panel;
   pedidos: Pedido[];
+  ahora: number;
   total: number;
   filtros: FiltrosPedidos;
   contexto: Contexto;
@@ -174,21 +186,30 @@ export function VistaPedidos({
 
       <Editable panel={panel} contexto={contexto}>
         <ul className="space-y-2" aria-label="Lista de pedidos">
-          {pedidos.map((p) => (
-            <li key={p.id} data-pedido={p.id} data-estado={p.estado} className={tarjeta}>
-              <details>
-                <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-item wrap-anywhere">{p.cliente_nombre || p.cliente_telefono}</span>
-                    <span className="block text-caption text-ink-muted">{fechaHora(p.created_at)}</span>
-                  </span>
-                  <span className="text-price">{formatUsd(totalPedido(p))}</span>
-                  <EstadoPedidoBadge estado={p.estado} />
-                </summary>
-                <Detalle pedido={p} negocioId={panel.negocio.id} />
-              </details>
-            </li>
-          ))}
+          {pedidos.map((p) => {
+            const espera = p.estado === "nuevo" ? Math.max(0, Math.floor((ahora - Date.parse(p.created_at)) / 60_000)) : null;
+            const pendiente = espera !== null && espera >= MINUTOS_PARA_RESALTAR;
+            return (
+              <li key={p.id} data-pedido={p.id} data-estado={p.estado} data-espera-prolongada={pendiente || undefined} className={`${tarjeta}${pendiente ? " border-danger/40 bg-danger/5" : ""}`}>
+                <details>
+                  <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-item wrap-anywhere">{p.cliente_nombre || p.cliente_telefono}</span>
+                      <span className="block text-caption text-ink-muted">{fechaHora(p.created_at)}</span>
+                      {espera !== null && (
+                        <span data-espera-pedido className={`mt-1 block text-caption ${pendiente ? "font-semibold text-danger" : "text-ink-muted"}`}>
+                          {pendiente && "Sin atender · "}{textoEspera(espera)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-price">{formatUsd(totalPedido(p))}</span>
+                    <EstadoPedidoBadge estado={p.estado} />
+                  </summary>
+                  <Detalle pedido={p} negocioId={panel.negocio.id} />
+                </details>
+              </li>
+            );
+          })}
         </ul>
       </Editable>
 
