@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function PieMarca() {
   const base = await urlBase();
   return (
-    <footer className="mt-8 flex justify-center">
+    <footer className="mt-4 flex justify-center">
       <a href={base} aria-label={`Hecho con ${MARCA}`} className="flex flex-col items-center rounded-lg text-xs text-muted hover:text-foreground">
         <span aria-hidden="true">Hecho con</span>
         <Logo variant="imagotipo" width={112} alt="" className="p-[7px]! [&>img]:w-[88px]!" />

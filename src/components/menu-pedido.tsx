@@ -482,7 +482,7 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
         onTouchCancel={cancelarGesto}
         onClickCapture={impedirClicTrasArrastre}
         onPointerDownCapture={(e) => { if (e.pointerType === "mouse") bloquearToqueHasta.current = 0; }}
-        className={`px-4 sm:px-5 lg:px-0 ${!termino && pestañas.length > 1 ? "max-lg:[touch-action:pan-y_pinch-zoom]" : ""} ${lineas.length > 0 ? "pb-36 lg:pb-16" : "pb-16"}`}
+        className={`px-4 sm:px-5 lg:px-0 ${!termino && pestañas.length > 1 ? "max-lg:[touch-action:pan-y_pinch-zoom]" : ""} pb-5 ${lineas.length > 0 ? "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]" : ""}`}
       >
         {todos.length === 0 && <p className="py-16 text-center text-muted">Este menú todavía no tiene productos.</p>}
         {todos.length > 0 && categoriasVisibles.length === 0 && otrosVisibles.length === 0 && <p className="py-12 text-center text-muted">{presupuesto ? "No encontramos productos disponibles dentro del presupuesto." : "No encontramos productos con esa búsqueda."}</p>}
