@@ -46,7 +46,7 @@ const campo =
   "mt-1.5 w-full rounded-[10px] border border-borde bg-background px-3.5 py-2.5 text-base font-normal outline-offset-0 focus-visible:border-(--acento) focus-visible:outline-2";
 
 export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCategoria, soloRetiro = false, delivery, pie }: Props) {
-  const { carrito, cambiar: cambiarCarrito } = useCarrito(negocio.slug);
+  const { carrito, cambiar: cambiarCarrito, vaciar: vaciarCarrito } = useCarrito(negocio.slug);
   const [pedidoAbierto, setPedidoAbierto] = useState(false);
   const [quitado, setQuitado] = useState<{ id: string; nombre: string; cantidad: number } | null>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -329,18 +329,22 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
     setEnviando(false);
 
     const url = urlWhatsApp(negocio.telefono_whatsapp, construirMensaje(negocio, lineas, datos, codigo, delivery, nombres));
-    if (!url) {
+    if (!url || ventana?.closed) {
       ventana?.close();
       return;
     }
     if (ventana) {
       ventana.opener = null;
       ventana.location.href = url;
-    } else {
-      window.location.href = url; // el navegador bloqueó la ventana nueva
     }
 
+    // WhatsApp recibe el mensaje preparado. Aquí no se puede saber si el cliente pulsa Enviar.
+    vaciarCarrito();
+    setQuitado(null);
+    setDatos({ nombre: "", entrega: "retiro", direccion: "", notas: "" });
     dialogo.current?.close();
+
+    if (!ventana) window.location.href = url; // el navegador bloqueó la ventana nueva
   }
 
   function lista(productos: Producto[]) {
