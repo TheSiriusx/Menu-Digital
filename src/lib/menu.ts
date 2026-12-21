@@ -1,11 +1,11 @@
 import { cache } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Horario } from "@/lib/asistente";
-import type { Categoria, Menu, Negocio, Producto } from "@/types/menu";
+import type { Categoria, Menu, Producto } from "@/types/menu";
 
 // Con la clave pública hay que pedir columnas explícitas (no select('*')): ver 0002_rls.sql.
 const COLUMNAS_NEGOCIO =
-  "id, slug, nombre, descripcion, tipo, logo_url, portada_url, color, telefono_whatsapp, horario, tasa_bs, activo";
+  "id, slug, nombre, descripcion, tipo, logo_url, portada_url, color, telefono_whatsapp, horario, tasa_bs, tasa_modo, activo";
 const COLUMNAS_CATEGORIA = "id, nombre, orden";
 const COLUMNAS_PRODUCTO =
   "id, categoria_id, nombre, descripcion, precio_usd, disponible, foto_url, orden";
@@ -24,14 +24,14 @@ export const getMenuBySlug = cache(async (slug: string): Promise<Menu | null> =>
     .from("negocios")
     .select(COLUMNAS_NEGOCIO)
     .eq("slug", slug)
-    .maybeSingle<Negocio>();
+    .maybeSingle<Menu["negocio"]>();
 
   // Un error de base de datos NO es un 404: se propaga para que Next muestre el error.
   if (error) throw new Error(`No se pudo leer el negocio "${slug}": ${error.message}`);
   if (!negocio) return null;
 
   const tasa_bs = Number(negocio.tasa_bs);
-  const base: Negocio = { ...negocio, tasa_bs };
+  const base: Menu["negocio"] = { ...negocio, tasa_bs };
   if (!negocio.activo) return { negocio: base, grupos: [], soloRetiro: false, delivery: { modo: "cotizado", tarifa: null, condiciones: "" }, horario: null, categorias: [], sinCategoria: [] };
 
   const [cats, prods, entrega, grupos] = await Promise.all([

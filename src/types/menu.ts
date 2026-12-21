@@ -43,7 +43,7 @@ export type GrupoMenu = {
 };
 
 export type Menu = {
-  negocio: Negocio;
+  negocio: Negocio & { tasa_modo: "manual" | "bcv" };
   grupos: GrupoMenu[];
   // El local no hace delivery: el pedido solo ofrece «Retiro en el local».
   soloRetiro: boolean;

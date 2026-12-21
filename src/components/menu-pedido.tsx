@@ -22,6 +22,7 @@ import type { CategoriaConProductos, GrupoMenu, Menu, Producto } from "@/types/m
 
 type Props = {
   negocio: { slug: string; nombre: string; telefono_whatsapp: string | null; tasa_bs: number };
+  etiquetaTasa: "Tasa BCV" | "Tasa del día";
   categorias: CategoriaConProductos[];
   grupos: GrupoMenu[];
   sinCategoria: Producto[];
@@ -44,7 +45,7 @@ function transformarFicha(tarjeta: DOMRect, dialogo: DOMRect) {
 const campo =
   "mt-1.5 w-full rounded-[10px] border border-borde bg-background px-3.5 py-2.5 text-base font-normal outline-offset-0 focus-visible:border-(--acento) focus-visible:outline-2";
 
-export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloRetiro = false, delivery, pie }: Props) {
+export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCategoria, soloRetiro = false, delivery, pie }: Props) {
   const { carrito, cambiar: cambiarCarrito } = useCarrito(negocio.slug);
   const [pedidoAbierto, setPedidoAbierto] = useState(false);
   const [quitado, setQuitado] = useState<{ id: string; nombre: string; cantidad: number } | null>(null);
@@ -520,6 +521,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               ))}
             </ul>
             {datos.entrega === 'domicilio' && <p className="flex justify-between gap-2 border-t border-borde pt-3 text-sm text-muted"><span>Delivery</span><span className="tabular-nums">{envio !== null ? formatUsd(envio) : 'Por confirmar'}</span></p>}
+            {tasa > 0 && <p className="flex justify-between gap-2 pt-3 text-sm text-muted"><span>{etiquetaTasa}</span><span className="tabular-nums">{formatBs(tasa)} / $</span></p>}
             <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-borde pt-4"><span className="text-item">Total</span><span className="text-right"><span className="block text-total">{formatUsd(totalConEnvio)}</span>{tasa > 0 && <span className="text-caption text-muted">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}</span></div>
             {datos.entrega === 'domicilio' && envio === null && <p className="mt-2 text-caption text-muted">El costo de delivery será confirmado por el local.</p>}
             <button type="button" onClick={abrirPedido} className="mt-5 w-full rounded-xl bg-(--acento) px-4 py-4 text-control text-(--sobre-acento)">Continuar con WhatsApp</button>
@@ -657,7 +659,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               </div>
               {tasa > 0 && (
                 <div className="flex flex-wrap justify-between gap-x-2 py-1 text-sm text-muted">
-                  <span>Tasa del día</span>
+                  <span>{etiquetaTasa}</span>
                   <span className="tabular-nums">{formatBs(tasa)} / $</span>
                 </div>
               )}

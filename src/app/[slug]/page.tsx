@@ -89,6 +89,7 @@ export default async function MenuPage({ params }: Props) {
     );
   }
 
+  const etiquetaTasa = negocio.tasa_modo === "bcv" ? "Tasa BCV" : "Tasa del día";
   const estado = menu.horario ? estadoLocal(menu.horario) : null;
 
   return (
@@ -117,10 +118,10 @@ export default async function MenuPage({ params }: Props) {
             )}
             </div>
           </div>
-          {negocio.tasa_bs > 0 && <p className="hidden pt-2 text-right text-caption text-muted tabular-nums sm:block">Tasa del día<br />{formatBs(negocio.tasa_bs)} por $1</p>}
+          {negocio.tasa_bs > 0 && <p className="hidden pt-2 text-right text-caption text-muted tabular-nums sm:block">{etiquetaTasa}<br />{formatBs(negocio.tasa_bs)} por $1</p>}
         </div>
         {negocio.tasa_bs > 0 && (
-          <p className="mt-3 text-caption text-muted tabular-nums sm:hidden">Tasa del día: {formatBs(negocio.tasa_bs)} por $1</p>
+          <p className="mt-3 text-caption text-muted tabular-nums sm:hidden">{etiquetaTasa}: {formatBs(negocio.tasa_bs)} por $1</p>
         )}
       </header>
       <div
@@ -141,6 +142,7 @@ export default async function MenuPage({ params }: Props) {
           telefono_whatsapp: negocio.telefono_whatsapp,
           tasa_bs: negocio.tasa_bs,
         }}
+        etiquetaTasa={etiquetaTasa}
         categorias={categorias}
         grupos={menu.grupos}
         sinCategoria={sinCategoria}
