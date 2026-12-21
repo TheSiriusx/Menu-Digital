@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EstadoVacio } from "@/components/brand/estado-vacio";
 import { cambiarEstadoPedido } from "@/app/admin/actions";
+import { ActualizarPedidos } from "@/components/admin/actualizar-pedidos";
 import { CampoNegocio } from "@/components/admin/campo-negocio";
 import { EstadoPedidoBadge } from "@/components/admin/estado-pedido";
 import { botonPrimario, estiloCampo } from "@/components/admin/estilos";
@@ -133,6 +134,7 @@ export function VistaPedidos({
 
   return (
     <main>
+      <ActualizarPedidos />
       <AvisoPausa panel={panel} contexto={contexto} />
       <Titulo descripcion="Los pedidos que llegan por WhatsApp. Abre uno para ver el detalle y cambiar su estado.">Pedidos</Titulo>
       <WhatsAppVinculo key={panel.negocio.id} negocioId={panel.negocio.id} soloAviso />
