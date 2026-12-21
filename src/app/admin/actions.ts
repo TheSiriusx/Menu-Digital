@@ -226,8 +226,15 @@ export async function cambiarClave(_previo: Estado, datos: FormData): Promise<Es
 export async function actualizarTasa(_previo: Estado, datos: FormData): Promise<Estado> {
   return conValidacion(async () => {
     const { supabase, negocioId } = await requerirNegocio(datos);
+    if (datos.get("modo") === "bcv") {
+      const { data, error } = await supabase.rpc("usar_tasa_bcv", { p_negocio: negocioId });
+      if (error) fallo("No se pudo activar la tasa BCV", error);
+      if (!data) throw new ErrorValidacion("La tasa BCV todavía no está disponible. Intenta más tarde.");
+      publicar();
+      return { ok: "Tasa BCV automática activada." };
+    }
     const tasa = leerTasaBs(datos, "tasa");
-    const { data, error } = await supabase.from("negocios").update({ tasa_bs: tasa }).eq("id", negocioId).select("id");
+    const { data, error } = await supabase.from("negocios").update({ tasa_bs: tasa, tasa_modo: "manual", tasa_bcv_fecha: null }).eq("id", negocioId).select("id");
     if (error) fallo("No se pudo guardar la tasa", error);
     if (!data?.length) throw new ErrorValidacion("No se pudo guardar la tasa.");
     publicar();

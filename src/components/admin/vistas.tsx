@@ -33,6 +33,7 @@ import { VistaAsistente } from "@/components/admin/vista-asistente";
 import type { ConfigAsistente } from "@/lib/asistente";
 import type { Panel } from "@/lib/admin";
 import { ACENTO_POR_DEFECTO } from "@/lib/color";
+import { formatBs } from "@/lib/precios";
 import type { ProductoPanel } from "@/types/panel";
 import type { GrupoMenu } from "@/types/menu";
 
@@ -267,12 +268,25 @@ export function VistaConfiguracion({ panel, asistente, contexto }: { panel: Pane
           <section aria-labelledby="tasa" className={tarjeta}>
             <h2 id="tasa" className="text-lg font-semibold">Tasa del día</h2>
             <p className="mt-1 text-sm text-ink-muted">Bolívares por cada dólar.</p>
+            <p className="mt-2 text-sm font-semibold">
+              {negocio.tasa_modo === "bcv" ? "BCV automático" : "Tasa propia"} · {formatBs(negocio.tasa_bs)} por $1
+            </p>
+            {negocio.tasa_bcv_fecha && <p className="text-xs text-ink-muted">Fecha valor: {negocio.tasa_bcv_fecha.split("-").reverse().join("/")}</p>}
+            <FormAccion accion={actualizarTasa} className="mt-4">
+              <CampoNegocio id={negocio.id} />
+              <input type="hidden" name="modo" value="bcv" />
+              <Boton>Usar BCV automático</Boton>
+            </FormAccion>
+            <p className="mt-2 text-xs text-ink-muted">
+              Fuente oficial: <a href="https://www.bcv.org.ve/" target="_blank" rel="noopener noreferrer" className="underline">Banco Central de Venezuela</a>.
+              Actualización a través de <a href="https://bcv.today/dolar-bcv/" target="_blank" rel="noopener noreferrer" className="underline">BCV Today</a>.
+            </p>
             <FormAccion accion={actualizarTasa} conservar className="mt-4 flex flex-wrap items-end gap-3">
               <CampoNegocio id={negocio.id} />
               <label className="block text-sm font-semibold">Bs por $1
                 <input name="tasa" inputMode="decimal" required defaultValue={negocio.tasa_bs > 0 ? String(negocio.tasa_bs).replace(".", ",") : ""} className={`${estiloCampo} mt-1 w-36!`} />
               </label>
-              <Boton>Guardar tasa</Boton>
+              <Boton>Guardar tasa propia</Boton>
             </FormAccion>
           </section>
           <section aria-labelledby="local" className={tarjeta}>

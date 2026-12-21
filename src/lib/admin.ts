@@ -93,9 +93,9 @@ export const cargarLocalPorSlug = cache(async (slug: string) => {
 });
 
 const COLUMNAS_NEGOCIO =
-  "id, slug, nombre, descripcion, tipo, logo_url, portada_url, color, telefono_whatsapp, horario, tasa_bs, activo";
+  "id, slug, nombre, descripcion, tipo, logo_url, portada_url, color, telefono_whatsapp, horario, tasa_bs, tasa_modo, tasa_bcv_fecha, activo";
 
-export type Panel = { negocio: Negocio; categorias: CategoriaPanel[]; productos: ProductoPanel[] };
+export type Panel = { negocio: Negocio & { tasa_modo: "manual" | "bcv"; tasa_bcv_fecha: string | null }; categorias: CategoriaPanel[]; productos: ProductoPanel[] };
 
 // Lee el panel de UN local. Quien llama ya comprobó la sesión y eligió el local.
 export async function cargarPanel(negocioId: string): Promise<Panel> {
@@ -124,7 +124,7 @@ export async function cargarPanel(negocioId: string): Promise<Panel> {
   if (productos.error) throw new Error(`No se pudieron leer los productos: ${productos.error.message}`);
 
   return {
-    negocio: { ...(negocio.data as Negocio), tasa_bs: Number(negocio.data.tasa_bs) },
+    negocio: { ...(negocio.data as Panel["negocio"]), tasa_bs: Number(negocio.data.tasa_bs) },
     categorias: categorias.data as CategoriaPanel[],
     productos: (productos.data as ProductoPanel[]).map((p) => ({ ...p, precio_usd: Number(p.precio_usd), stock: p.stock === null ? null : Number(p.stock) })),
   };
