@@ -54,6 +54,17 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const [opcion, setOpcion] = useState("");
   const [cantidadOpcion, setCantidadOpcion] = useState(1);
   const [busqueda, setBusqueda] = useState("");
+  const [presupuestoAbierto, setPresupuestoAbierto] = useState(false);
+  const [montoPresupuesto, setMontoPresupuesto] = useState("");
+  const [monedaPresupuesto, setMonedaPresupuesto] = useState<"USD" | "Bs">("USD");
+  const [presupuesto, setPresupuesto] = useState<{ monto: number; moneda: "USD" | "Bs" } | null>(null);
+  const tasa = negocio.tasa_bs;
+  const montoValido = /^\d{1,12}(?:[.,]\d{1,2})?$/.test(montoPresupuesto.trim());
+  const etiquetaPresupuesto = presupuesto
+    ? `Hasta ${presupuesto.moneda === "Bs" ? formatBs(presupuesto.monto) : formatUsd(presupuesto.monto)}`
+    : "Presupuesto";
+  const superaPresupuesto = (producto: Producto) => presupuesto !== null &&
+    (presupuesto.moneda === "Bs" ? usdToBs(producto.precio_usd, tasa) : producto.precio_usd) > presupuesto.monto;
   const [categoriaMovil, setCategoriaMovil] = useState("");
   const inicioGesto = useRef<{ x: number; y: number; movido: boolean } | null>(null);
   const bloquearToqueHasta = useRef(0);
@@ -67,11 +78,6 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const [enviando, setEnviando] = useState(false);
 
   const categoriasConProductos = categorias.filter((c) => c.productos.length > 0);
-  const pestañas = [
-    ...categoriasConProductos.map(({ id, nombre }) => ({ id, nombre })),
-    ...(sinCategoria.length ? [{ id: "otros", nombre: "Otros" }] : []),
-  ];
-  const activaMovil = pestañas.some(({ id }) => id === categoriaMovil) ? categoriaMovil : pestañas[0]?.id;
   const todos = [...categoriasConProductos.flatMap((c) => c.productos), ...sinCategoria];
   const porId = new Map(todos.map((p) => [p.id, p]));
   // Solo agrupar relaciones explícitas completas dentro de una misma categoría visible.
@@ -88,21 +94,33 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const termino = normalizar(busqueda.trim());
   const coincide = (p: Producto) => {
     const grupo = grupoPorProducto.get(p.id);
+    if (presupuesto) {
+      const entra = (producto: Producto) => producto.disponible && !superaPresupuesto(producto);
+      if (grupo ? !grupo.opciones.some((o) => {
+        const miembro = porId.get(o.producto_id);
+        return miembro && entra(miembro);
+      }) : !entra(p)) return false;
+    }
+    if (!termino) return true;
     const texto = grupo
       ? [grupo.nombre, grupo.descripcion, ...grupo.opciones.flatMap((o) => {
         const miembro = porId.get(o.producto_id);
         return [o.etiqueta, miembro?.nombre, miembro?.descripcion];
       })]
       : [p.nombre, p.descripcion];
-    return !termino || normalizar(texto.join(" ")).includes(termino);
+    return normalizar(texto.join(" ")).includes(termino);
   };
   const categoriasVisibles = categoriasConProductos.map((c) => ({ ...c, productos: c.productos.filter(coincide) })).filter((c) => c.productos.length > 0);
   const otrosVisibles = sinCategoria.filter(coincide);
+  const pestañas = [
+    ...categoriasVisibles.map(({ id, nombre }) => ({ id, nombre })),
+    ...(otrosVisibles.length ? [{ id: "otros", nombre: "Otros" }] : []),
+  ];
+  const activaMovil = pestañas.some(({ id }) => id === categoriaMovil) ? categoriaMovil : pestañas[0]?.id;
   const lineas = lineasDelCarrito(carrito, todos);
   const total = totalUsd(lineas);
   const envio = datos.entrega === "domicilio" && delivery.modo === "tarifa" ? delivery.tarifa : null;
   const totalConEnvio = total + (envio ?? 0);
-  const tasa = negocio.tasa_bs;
   const puedePedir = normalizarTelefono(negocio.telefono_whatsapp) !== null;
   const varianteElegida = porId.get(opcion);
   const cantidadDisponible = MAX_POR_PRODUCTO - (carrito[opcion] ?? 0);
@@ -137,7 +155,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
       window.removeEventListener("scroll", programar);
       window.removeEventListener("resize", programar);
     };
-  }, [termino, pestañas.length]);
+  }, [termino, pestañas.length, presupuesto]);
 
   function seleccionarCategoria(id: string) {
     const seccion = document.getElementById(`cat-${id}`);
@@ -355,7 +373,53 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
     <>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,390px)] lg:items-start lg:gap-7 lg:px-8">
       <div className="min-w-0">
-      <div className="px-4 pt-2 sm:px-5 lg:px-0"><label className="sr-only" htmlFor="buscar-platos">Buscar productos</label><input id="buscar-platos" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar productos" className="w-full rounded-xl border border-borde bg-card px-4 py-2.5 text-base outline-none focus-visible:border-(--acento) focus-visible:ring-2 focus-visible:ring-(--acento)" /></div>
+      <div className="px-4 pt-2 sm:px-5 lg:px-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="buscar-platos">Buscar productos</label>
+          <input id="buscar-platos" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar productos" className="min-w-32 flex-1 rounded-xl border border-borde bg-card px-4 py-2.5 text-base outline-none focus-visible:border-(--acento) focus-visible:ring-2 focus-visible:ring-(--acento)" />
+          {todos.length > 0 && (
+            <button id="boton-presupuesto" type="button" aria-expanded={presupuestoAbierto} aria-controls="filtro-presupuesto"
+              onClick={() => setPresupuestoAbierto(!presupuestoAbierto)}
+              className={`min-h-11 max-w-full rounded-xl border px-3 text-sm font-semibold tabular-nums wrap-anywhere ${presupuesto ? "border-(--acento) bg-(--acento) text-(--sobre-acento)" : "border-borde bg-card"}`}>
+              {etiquetaPresupuesto}
+            </button>
+          )}
+          {presupuesto && (
+            <button type="button" className="min-h-11 rounded-xl px-2 text-sm font-semibold text-(--acento-texto)"
+              onClick={() => { setMontoPresupuesto(""); setPresupuesto(null); document.getElementById("boton-presupuesto")?.focus(); }}>
+              Quitar filtro
+            </button>
+          )}
+        </div>
+        <form id="filtro-presupuesto" hidden={!presupuestoAbierto}
+          className="mt-2 rounded-xl border border-borde bg-card p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!montoValido) return;
+            setPresupuesto({ monto: Number(montoPresupuesto.trim().replace(",", ".")), moneda: monedaPresupuesto });
+            setPresupuestoAbierto(false);
+            document.getElementById("boton-presupuesto")?.focus();
+          }}>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="min-w-28 flex-1 text-sm">
+              Máximo por producto
+              <input name="monto" type="text" inputMode="decimal" maxLength={15} value={montoPresupuesto}
+                onChange={(e) => setMontoPresupuesto(e.target.value)} className={campo} />
+            </label>
+            <label className="text-sm">
+              Moneda
+              <select name="moneda" value={monedaPresupuesto}
+                onChange={(e) => setMonedaPresupuesto(e.target.value === "Bs" ? "Bs" : "USD")} className={`block ${campo}`}>
+                <option value="USD">USD</option>
+                {tasa > 0 && <option value="Bs">Bs.</option>}
+              </select>
+            </label>
+            <button type="submit" disabled={!montoValido} className="min-h-11 rounded-xl bg-(--acento) px-4 text-sm font-semibold text-(--sobre-acento) disabled:opacity-50">
+              Aplicar
+            </button>
+          </div>
+        </form>
+      </div>
       {!termino && pestañas.length > 1 && (
         <TabsCategorias categorias={pestañas} activaMovil={activaMovil} onSeleccionMovil={seleccionarCategoria} />
       )}
@@ -370,7 +434,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
         className={`px-4 sm:px-5 lg:px-0 ${!termino && pestañas.length > 1 ? "max-lg:[touch-action:pan-y_pinch-zoom]" : ""} ${lineas.length > 0 ? "pb-36 lg:pb-16" : "pb-16"}`}
       >
         {todos.length === 0 && <p className="py-16 text-center text-muted">Este menú todavía no tiene productos.</p>}
-        {todos.length > 0 && categoriasVisibles.length === 0 && otrosVisibles.length === 0 && <p className="py-12 text-center text-muted">No encontramos productos con esa búsqueda.</p>}
+        {todos.length > 0 && categoriasVisibles.length === 0 && otrosVisibles.length === 0 && <p className="py-12 text-center text-muted">{presupuesto ? "No encontramos productos disponibles dentro del presupuesto." : "No encontramos productos con esa búsqueda."}</p>}
 
         {categoriasVisibles.map((c) => (
           <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-24 pt-4 lg:scroll-mt-16">
@@ -458,12 +522,15 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               if (!p) return null;
               return (
                 <label key={p.id} className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border p-3 max-[280px]:flex-wrap ${opcion === p.id ? "border-(--acento) bg-[color-mix(in_srgb,var(--acento)_10%,var(--card))]" : "border-borde"} ${p.disponible ? "cursor-pointer" : "opacity-50"}`}>
-                  <span className="flex items-center gap-2 font-medium">
+                  <span className="flex min-w-0 items-start gap-2 font-medium">
                     <input type="radio" name="variante" value={p.id} checked={opcion === p.id} disabled={!p.disponible} onChange={() => {
                       setOpcion(p.id);
                       setCantidadOpcion((n) => Math.min(n, Math.max(1, MAX_POR_PRODUCTO - (carrito[p.id] ?? 0))));
-                    }} className="accent-(--acento)" />
-                    {o.etiqueta}{!p.disponible && " · Agotado"}
+                    }} className="mt-1 shrink-0 accent-(--acento)" />
+                    <span className="wrap-anywhere">
+                      {o.etiqueta}{!p.disponible && " · Agotado"}
+                      {superaPresupuesto(p) && <small className="block text-caption font-semibold text-(--acento-texto)">Supera tu presupuesto</small>}
+                    </span>
                   </span>
                   <span className="shrink-0 text-right text-price max-[280px]:ml-auto">
                     {formatUsd(p.precio_usd)}
