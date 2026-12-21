@@ -21,7 +21,7 @@ export const POR_PAGINA = 25;
 
 // ---------------------------------------------------------------- pedidos
 
-export type FiltrosPedidos = { estado: EstadoPedido | null; desde: string | null; hasta: string | null; pagina: number };
+export type FiltrosPedidos = { estado: EstadoPedido | null; desde: string | null; hasta: string | null; pagina: number; buscar: string };
 
 type Params = Record<string, string | string[] | undefined>;
 const primero = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -36,6 +36,7 @@ export function leerFiltrosPedidos(params: Params): FiltrosPedidos {
     estado: esEstado(estado) ? estado : null,
     desde: esFecha(desde) ? desde : null,
     hasta: esFecha(hasta) ? hasta : null,
+    buscar: (primero(params.buscar) ?? "").trim().slice(0, 80),
     pagina: Number.isInteger(pagina) && pagina >= 1 && pagina <= 10000 ? pagina : 1,
   };
 }
@@ -44,24 +45,35 @@ export async function cargarPedidos(negocioId: string, f: FiltrosPedidos): Promi
   const supabase = await crearClienteServidor();
   const desdeFila = (f.pagina - 1) * POR_PAGINA;
 
-  let consulta = supabase
-    .from("pedidos")
-    .select(
-      "id, cliente_nombre, cliente_telefono, total_usd, delivery_usd, tasa_bs, metodo_pago, estado, entrega, direccion, notas, created_at",
-      { count: "exact" },
-    )
-    .eq("negocio_id", negocioId);
-  if (f.estado) consulta = consulta.eq("estado", f.estado);
-  if (f.desde) consulta = consulta.gte("created_at", inicioDiaISO(f.desde));
-  if (f.hasta) consulta = consulta.lte("created_at", finDiaISO(f.hasta));
-  const { data, count, error } = await consulta.order("created_at", { ascending: false }).range(desdeFila, desdeFila + POR_PAGINA - 1);
-  // Una página más allá del final no es un fallo: PostgREST responde 416 y aquí se muestra vacía (con el total real).
+  const consultar = (head = false) => {
+    let consulta = supabase
+      .from("pedidos")
+      .select(
+        "id, cliente_nombre, cliente_telefono, total_usd, delivery_usd, tasa_bs, metodo_pago, estado, entrega, direccion, notas, created_at",
+        { count: "exact", head },
+      )
+      .eq("negocio_id", negocioId);
+    if (f.estado) consulta = consulta.eq("estado", f.estado);
+    if (f.desde) consulta = consulta.gte("created_at", inicioDiaISO(f.desde));
+    if (f.hasta) consulta = consulta.lte("created_at", finDiaISO(f.hasta));
+    if (f.buscar) {
+      const digitos = f.buscar.replace(/\D/g, "");
+      if (digitos && /^[\d+().\s-]+$/.test(f.buscar)) {
+        consulta = consulta.or(`cliente_telefono.like.%${digitos}%,cliente_nombre.ilike.%${digitos}%`);
+      } else {
+        // PostgREST traduce * a % en LIKE. Acota la búsqueda a texto de nombre.
+        const nombre = f.buscar.replace(/[^\p{L}\p{M}\p{N} '’.-]/gu, " ").trim();
+        consulta = nombre ? consulta.ilike("cliente_nombre", `%${nombre}%`) : consulta.eq("cliente_nombre", f.buscar);
+      }
+    }
+    return consulta;
+  };
+
+  const { data, count, error } = await consultar().order("created_at", { ascending: false }).range(desdeFila, desdeFila + POR_PAGINA - 1);
+  // Una página más allá del final se muestra vacía y conserva el conteo filtrado.
   if (error?.code === "PGRST103") {
-    let cuenta = supabase.from("pedidos").select("id", { count: "exact", head: true }).eq("negocio_id", negocioId);
-    if (f.estado) cuenta = cuenta.eq("estado", f.estado);
-    if (f.desde) cuenta = cuenta.gte("created_at", inicioDiaISO(f.desde));
-    if (f.hasta) cuenta = cuenta.lte("created_at", finDiaISO(f.hasta));
-    const { count: total } = await cuenta;
+    const { count: total, error: errorCuenta } = await consultar(true);
+    if (errorCuenta) throw new Error(`No se pudieron contar los pedidos: ${errorCuenta.message}`);
     return { pedidos: [], total: total ?? 0 };
   }
   if (error) throw new Error(`No se pudieron leer los pedidos: ${error.message}`);

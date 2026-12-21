@@ -17,6 +17,7 @@ import type { Pedido } from "@/types/panel";
 
 function enlacePagina(base: string, f: FiltrosPedidos, pagina: number) {
   const q = new URLSearchParams();
+  if (f.buscar) q.set("buscar", f.buscar);
   if (f.estado) q.set("estado", f.estado);
   if (f.desde) q.set("desde", f.desde);
   if (f.hasta) q.set("hasta", f.hasta);
@@ -142,7 +143,7 @@ export function VistaPedidos({
   contexto: Contexto;
 }) {
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  const hayFiltros = Boolean(filtros.estado || filtros.desde || filtros.hasta);
+  const hayFiltros = Boolean(filtros.buscar || filtros.estado || filtros.desde || filtros.hasta);
 
   return (
     <main>
@@ -152,6 +153,10 @@ export function VistaPedidos({
       <WhatsAppVinculo key={panel.negocio.id} negocioId={panel.negocio.id} soloAviso />
 
       <form method="get" action={`${contexto.base}/pedidos`} className={`${tarjeta} mb-5 flex flex-wrap items-end gap-3`} aria-label="Filtrar pedidos">
+        <label className="flex min-w-0 basis-full flex-col gap-1 text-sm sm:max-w-sm">
+          Buscar por nombre o teléfono
+          <input type="search" name="buscar" maxLength={80} defaultValue={filtros.buscar} className={estiloCampo} />
+        </label>
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
           Estado
           <select name="estado" defaultValue={filtros.estado ?? ""} className={`${estiloCampo} w-40! max-w-full max-[280px]:px-2`}>
