@@ -30,6 +30,7 @@ type Props = {
   pie?: ReactNode; // va al final de la lista, por encima de la barra del pedido
 };
 
+const montosRapidosUsd = [3, 5, 10];
 const ordenesPrecio = ["original", "menor", "mayor"] as const;
 
 const esMovil = () => !window.matchMedia("(min-width: 64rem)").matches;
@@ -159,6 +160,12 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
       window.removeEventListener("resize", programar);
     };
   }, [termino, pestañas.length, presupuesto]);
+
+  function aplicarPresupuesto(monto: number) {
+    setPresupuesto({ monto, moneda: monedaPresupuesto });
+    setPresupuestoAbierto(false);
+    document.getElementById("boton-presupuesto")?.focus();
+  }
 
   function seleccionarCategoria(id: string) {
     const seccion = document.getElementById(`cat-${id}`);
@@ -426,9 +433,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
           onSubmit={(e) => {
             e.preventDefault();
             if (!montoValido) return;
-            setPresupuesto({ monto: Number(montoPresupuesto.trim().replace(",", ".")), moneda: monedaPresupuesto });
-            setPresupuestoAbierto(false);
-            document.getElementById("boton-presupuesto")?.focus();
+            aplicarPresupuesto(Number(montoPresupuesto.trim().replace(",", ".")));
           }}>
           <div className="flex flex-wrap items-end gap-2">
             <label className="min-w-28 flex-1 text-sm">
@@ -447,6 +452,21 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
             <button type="submit" disabled={!montoValido} className="min-h-11 rounded-xl bg-(--acento) px-4 text-sm font-semibold text-(--sobre-acento) disabled:opacity-50">
               Aplicar
             </button>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Montos rápidos">
+            {montosRapidosUsd.map((usd) => {
+              const monto = monedaPresupuesto === "Bs" ? usdToBs(usd, tasa) : usd;
+              return (
+                <button key={usd} type="button"
+                  onClick={() => {
+                    setMontoPresupuesto(String(monto));
+                    aplicarPresupuesto(monto);
+                  }}
+                  className="min-h-11 rounded-full border border-borde bg-background px-3 text-sm font-semibold tabular-nums hover:border-(--acento)">
+                  Hasta {monedaPresupuesto === "Bs" ? formatBs(monto) : formatUsd(monto)}
+                </button>
+              );
+            })}
           </div>
         </form>
       </div>
