@@ -58,6 +58,15 @@ test("pedido del menú con código corto: lo busca en la base y lo registra sin 
   assert.match(m.evolution.a(PROPIO), /🛒 Nuevo pedido #C0FFEE01/);
 });
 
+test("el menú registra sin respuestas automáticas cuando el asistente está apagado", async () => {
+  const m = montar({ cfg: { agente_activo: false } });
+  await llega(m, evento(CORTO(), { id: "CORTO-APAGADO" }));
+  await llega(m, evento(BLOQUE(), { id: "BLOQUE-APAGADO" }));
+  assert.deepEqual(m.supabase.de("crearPedido").map((pedido) => pedido.origen), ["web-4F7K2Q", "BLOQUE-APAGADO"]);
+  assert.equal(m.modelo.recibido.length, 0);
+  assert.equal(m.evolution.enviados.length, 0);
+});
+
 test("código corto escrito a mano en minúsculas: también vale", async () => {
   const m = montar();
   await llega(m, evento("mi pedido es p-4f7k2q"));

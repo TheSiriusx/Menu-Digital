@@ -146,6 +146,7 @@ async function registrarDelMenu(
   ctx: Contexto,
   contacto: Contacto,
   menuUrl: string | null,
+  responder: boolean,
   p: { items: ItemPedido[]; entrega: "retiro" | "domicilio"; slug: string; origen: string; nombre: string; direccion: string; notas: string },
 ): Promise<void> {
   const delicado = motivoHumano(p.notas);
@@ -156,6 +157,7 @@ async function registrarDelMenu(
   }, deps.ahora(), menuUrl);
   if (r.creado) deps.menus.invalidar(ctx.instancia);
   deps.almacen.borrarBorrador(contacto.id);
+  if (!responder) return;
   await enviar(deps, ctx.instancia, contacto.jid, r.respuesta, contacto.id);
   if (r.avisoDueno) await avisarDueno(deps, ctx, r.avisoDueno);
 }
@@ -189,6 +191,7 @@ function anotarRespuesta(deps: Deps, ctx: Contexto, contactoId: number, entrante
 async function atenderLote(deps: Deps, entrantes: Entrante[], ctx: Contexto, contacto: Contacto): Promise<void> {
   const ultimo = entrantes[entrantes.length - 1];
   const destino = contacto.jid;
+  const responder = asistenteEncendido(ctx.config, deps.ahora()) && !deps.almacen.pausa(contacto.id);
 
   // 1) Todo lo que mandó queda guardado (aunque el asistente esté apagado: sirve de contexto después).
   const textos: string[] = [];
@@ -201,7 +204,7 @@ async function atenderLote(deps: Deps, entrantes: Entrante[], ctx: Contexto, con
       deps.almacen.guardarMensaje(contacto.id, "cliente", e.texto);
       if (e.texto.includes("[[PEDIDO")) origenPedido = e.messageId;
     } else if (e.tipo === "audio") {
-      const t = await transcribir(deps, e);
+      const t = responder ? await transcribir(deps, e) : null;
       if (t) {
         textos.push(t);
         deps.almacen.guardarMensaje(contacto.id, "cliente", `[audio] ${t}`, "audio");
@@ -217,10 +220,9 @@ async function atenderLote(deps: Deps, entrantes: Entrante[], ctx: Contexto, con
     }
   }
 
-  // 2) ¿Se atiende?
-  if (!asistenteEncendido(ctx.config, deps.ahora())) return;
-  if (deps.almacen.pausa(contacto.id)) return;
+  // 2) Solo los locales activos pueden recibir pedidos.
   if (!ctx.negocio.activo) {
+    if (!responder) return;
     await enviar(deps, ctx.instancia, destino, "Por ahora no estamos atendiendo por aquí 🙏. Disculpa las molestias.", contacto.id);
     deps.almacen.pausar(contacto.id, 12, "local_pausado");
     return;
@@ -241,16 +243,16 @@ async function atenderLote(deps: Deps, entrantes: Entrante[], ctx: Contexto, con
   if (texto.includes("[[PEDIDO")) {
     const leido = leerPedidoDelMenu(texto);
     if (!leido.ok) {
-      await enviar(deps, ctx.instancia, destino, leido.motivo === "varios" ? varios : `No pude leer tu pedido 😕.${armar}`, contacto.id);
+      if (responder) await enviar(deps, ctx.instancia, destino, leido.motivo === "varios" ? varios : `No pude leer tu pedido 😕.${armar}`, contacto.id);
       return;
     }
-    await registrarDelMenu(deps, ctx, contacto, menuUrl, { ...leido, origen: origenPedido ?? ultimo.messageId });
+    await registrarDelMenu(deps, ctx, contacto, menuUrl, responder, { ...leido, origen: origenPedido ?? ultimo.messageId });
     return;
   }
   const corto = leerCodigoCorto(texto);
   if (corto.ok || corto.motivo !== "sin_codigo") {
     if (!corto.ok) {
-      await enviar(deps, ctx.instancia, destino, varios, contacto.id);
+      if (responder) await enviar(deps, ctx.instancia, destino, varios, contacto.id);
       return;
     }
     let web: PedidoWeb | null;
@@ -260,6 +262,7 @@ async function atenderLote(deps: Deps, entrantes: Entrante[], ctx: Contexto, con
       web = null;
     }
     if (!web?.ok) {
+      if (!responder) return;
       const respuesta = !web
         ? "Tuve un problema para leer tu pedido 🙏. Una persona del equipo te atiende enseguida."
         : web.error === "vencido"
@@ -272,9 +275,11 @@ async function atenderLote(deps: Deps, entrantes: Entrante[], ctx: Contexto, con
       return;
     }
     // Origen «web-CÓDIGO»: si el cliente reenvía el mismo código, crear_pedido responde «ya lo tenía».
-    await registrarDelMenu(deps, ctx, contacto, menuUrl, { ...corto, items: web.items, entrega: web.entrega, slug: web.slug, origen: `web-${corto.codigo}` });
+    await registrarDelMenu(deps, ctx, contacto, menuUrl, responder, { ...corto, items: web.items, entrega: web.entrega, slug: web.slug, origen: `web-${corto.codigo}` });
     return;
   }
+
+  if (!responder) return;
 
   // 4) Fotos: comprobante de pago o referencia. Siempre al dueño, con el contexto.
   if (fotos.length) {
