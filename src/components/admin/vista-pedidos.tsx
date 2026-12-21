@@ -6,6 +6,7 @@ import { EstadoPedidoBadge } from "@/components/admin/estado-pedido";
 import { botonPrimario, estiloCampo } from "@/components/admin/estilos";
 import { AvisoPausa, Editable, tarjeta, Titulo, type Contexto } from "@/components/admin/panel-base";
 import { Boton, FormAccion } from "@/components/admin/ui";
+import { WhatsAppVinculo } from "@/components/admin/whatsapp-vinculo";
 import type { Panel } from "@/lib/admin";
 import { fechaHora } from "@/lib/fechas";
 import { POR_PAGINA, type FiltrosPedidos } from "@/lib/panel-datos";
@@ -134,6 +135,7 @@ export function VistaPedidos({
     <main>
       <AvisoPausa panel={panel} contexto={contexto} />
       <Titulo descripcion="Los pedidos que llegan por WhatsApp. Abre uno para ver el detalle y cambiar su estado.">Pedidos</Titulo>
+      <WhatsAppVinculo key={panel.negocio.id} negocioId={panel.negocio.id} soloAviso />
 
       <form method="get" action={`${contexto.base}/pedidos`} className={`${tarjeta} mb-5 flex flex-wrap items-end gap-3`} aria-label="Filtrar pedidos">
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
