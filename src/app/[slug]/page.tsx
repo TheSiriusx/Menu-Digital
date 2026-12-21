@@ -35,15 +35,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-// Pie discreto «Hecho con» + imagotipo de Pidelo (≥ 112 px), con enlace a la portada (dirección pública configurada).
+// Pie discreto «Hecho con» + imagotipo de Pidelo, con enlace a la portada (dirección pública configurada).
 // Es lo único de Pidelo en el menú: el resto lleva el color y el logo del local.
 async function PieMarca() {
   const base = await urlBase();
   return (
-    <footer className="mt-12 flex justify-center">
-      <a href={base} aria-label={`Hecho con ${MARCA}`} className="flex flex-col items-center rounded-lg text-caption text-muted hover:text-foreground">
+    <footer className="mt-8 flex justify-center">
+      <a href={base} aria-label={`Hecho con ${MARCA}`} className="flex flex-col items-center rounded-lg text-xs text-muted hover:text-foreground">
         <span aria-hidden="true">Hecho con</span>
-        <Logo variant="imagotipo" width={112} alt="" />
+        <Logo variant="imagotipo" width={112} alt="" className="p-[7px]! [&>img]:w-[88px]!" />
       </a>
     </footer>
   );
