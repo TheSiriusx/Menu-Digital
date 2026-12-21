@@ -30,6 +30,8 @@ type Props = {
   pie?: ReactNode; // va al final de la lista, por encima de la barra del pedido
 };
 
+const ordenesPrecio = ["original", "menor", "mayor"] as const;
+
 const esMovil = () => !window.matchMedia("(min-width: 64rem)").matches;
 const reducirMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -54,6 +56,7 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
   const [opcion, setOpcion] = useState("");
   const [cantidadOpcion, setCantidadOpcion] = useState(1);
   const [busqueda, setBusqueda] = useState("");
+  const [ordenPrecio, setOrdenPrecio] = useState<(typeof ordenesPrecio)[number]>("original");
   const [presupuestoAbierto, setPresupuestoAbierto] = useState(false);
   const [montoPresupuesto, setMontoPresupuesto] = useState("");
   const [monedaPresupuesto, setMonedaPresupuesto] = useState<"USD" | "Bs">("USD");
@@ -332,31 +335,49 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
     dialogo.current?.close();
   }
 
-  const lista = (productos: Producto[]) => (
-    <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
-      {productos.map((p) => {
-        const grupo = grupoPorProducto.get(p.id);
-        if (grupo) {
-          const miembros = productos.filter((x) => grupo.opciones.some((o) => o.producto_id === x.id));
-          if (miembros[0]?.id !== p.id) return null;
-          const disponibles = miembros.filter((x) => x.disponible);
-          const base = disponibles[0] ?? p;
-          const tarjeta = { ...base, nombre: grupo.nombre, descripcion: grupo.descripcion, disponible: disponibles.length > 0, precio_usd: disponibles.length ? Math.min(...disponibles.map((x) => x.precio_usd)) : base.precio_usd, foto_url: fotoGrupo(grupo) };
-          return <ProductoCard key={grupo.id} producto={tarjeta} tasaBs={tasa} cantidad={0} desde onAbrirFicha={(origen) => abrirFicha(tarjeta, origen, grupo)} />;
-        }
-        return (
-        <ProductoCard
-          key={p.id}
-          producto={p}
-          tasaBs={tasa}
-          cantidad={carrito[p.id] ?? 0}
-          onCambiar={(delta) => cambiar(p.id, delta)}
-          onAbrirFicha={(tarjeta) => abrirFicha(p, tarjeta)}
-        />
-        );
-      })}
-    </ul>
-  );
+  function lista(productos: Producto[]) {
+    const tarjetas = productos.flatMap<{ producto: Producto; grupo?: GrupoMenu }>((p) => {
+      const grupo = grupoPorProducto.get(p.id);
+      if (!grupo) return [{ producto: p }];
+
+      const miembros = productos.filter((x) => grupoPorProducto.get(x.id) === grupo);
+      if (miembros[0]?.id !== p.id) return [];
+      const disponibles = miembros.filter((x) => x.disponible);
+      const base = disponibles[0] ?? p;
+      return [{
+        grupo,
+        producto: {
+          ...base,
+          nombre: grupo.nombre,
+          descripcion: grupo.descripcion,
+          disponible: disponibles.length > 0,
+          precio_usd: disponibles.length ? Math.min(...disponibles.map((x) => x.precio_usd)) : base.precio_usd,
+          foto_url: fotoGrupo(grupo),
+        },
+      }];
+    });
+
+    if (ordenPrecio !== "original") {
+      const direccion = ordenPrecio === "menor" ? 1 : -1;
+      tarjetas.sort((a, b) => direccion * (a.producto.precio_usd - b.producto.precio_usd));
+    }
+
+    return (
+      <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
+        {tarjetas.map(({ producto, grupo }) => (
+          <ProductoCard
+            key={grupo?.id ?? producto.id}
+            producto={producto}
+            tasaBs={tasa}
+            cantidad={grupo ? 0 : carrito[producto.id] ?? 0}
+            desde={Boolean(grupo)}
+            onCambiar={grupo ? undefined : (delta) => cambiar(producto.id, delta)}
+            onAbrirFicha={(origen) => abrirFicha(producto, origen, grupo)}
+          />
+        ))}
+      </ul>
+    );
+  }
   const articulos = cantidadTotal(lineas);
   const avisoQuitar = quitado && (
     <div className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-borde bg-card py-1 pr-1.5 pl-3 text-sm text-foreground shadow-md">
@@ -383,6 +404,15 @@ export function MenuPedido({ negocio, categorias, grupos, sinCategoria, soloReti
               className={`min-h-11 max-w-full rounded-xl border px-3 text-sm font-semibold tabular-nums wrap-anywhere ${presupuesto ? "border-(--acento) bg-(--acento) text-(--sobre-acento)" : "border-borde bg-card"}`}>
               {etiquetaPresupuesto}
             </button>
+          )}
+          {todos.length > 0 && (
+            <select aria-label="Ordenar productos" value={ordenPrecio}
+              onChange={(e) => setOrdenPrecio(ordenesPrecio[e.target.selectedIndex])}
+              className="min-h-11 max-w-full rounded-xl border border-borde bg-card px-3 text-sm font-semibold">
+              <option value="original">Orden del menú</option>
+              <option value="menor">Menor precio primero</option>
+              <option value="mayor">Mayor precio primero</option>
+            </select>
           )}
           {presupuesto && (
             <button type="button" className="min-h-11 rounded-xl px-2 text-sm font-semibold text-(--acento-texto)"
