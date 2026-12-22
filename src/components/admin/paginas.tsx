@@ -29,8 +29,14 @@ export async function PaginaMenu({ panel, contexto }: Props) {
 
 export async function PaginaPedidos({ panel, contexto, params }: Props & { params: Params }) {
   const filtros = leerFiltrosPedidos(params);
-  const { pedidos, total } = await cargarPedidos(panel.negocio.id, filtros);
-  return <VistaPedidos ahora={Date.now()} panel={panel} pedidos={pedidos} total={total} filtros={filtros} contexto={contexto} />;
+  const supabase = await crearClienteServidor();
+  const [{ pedidos, total }, { data: ultimo, error: errorUltimo }] = await Promise.all([
+    cargarPedidos(panel.negocio.id, filtros),
+    supabase.from("pedidos").select("id, created_at").eq("negocio_id", panel.negocio.id)
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1)
+      .maybeSingle<{ id: string; created_at: string }>(),
+  ]);
+  return <VistaPedidos ultimoPedido={errorUltimo ? undefined : ultimo} ahora={Date.now()} panel={panel} pedidos={pedidos} total={total} filtros={filtros} contexto={contexto} />;
 }
 
 export async function PaginaClientes({ panel, contexto, params }: Props & { params: Params }) {
