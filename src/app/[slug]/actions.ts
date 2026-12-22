@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
-import { MAX_POR_PRODUCTO } from "@/lib/pedido";
+import { MAX_POR_PRODUCTO, normalizarTelefono, type DatosPedido } from "@/lib/pedido";
 
 type Linea = { producto: string; cantidad: number };
 
@@ -40,5 +40,39 @@ export async function registrarVisita(slug: string): Promise<void> {
     await clientePublico().rpc("contar_visita", { p_negocio: slug });
   } catch {
     // Una visita sin contar no le importa al cliente.
+  }
+}
+
+export async function confirmarPedidoMenu(
+  slug: string,
+  intento: string,
+  lineas: Linea[],
+  datos: DatosPedido,
+  telefono: string,
+  subtotal: number,
+  tasa: number,
+  envio: number | null,
+): Promise<{ pedido: string } | { error: string }> {
+  const numero = normalizarTelefono(telefono);
+  if (!numero) return { error: "Escribe un número de WhatsApp válido, con código de país o en formato local." };
+  try {
+    const { data, error } = await clientePublico().rpc("confirmar_pedido_menu", {
+      p_slug: slug, p_intento: intento, p_items: lineas, p_telefono: numero,
+      p_nombre: datos.nombre, p_entrega: datos.entrega, p_direccion: datos.direccion,
+      p_notas: datos.notas, p_subtotal: subtotal, p_tasa: tasa, p_envio: envio,
+    });
+    if (!error && data?.ok && typeof data.pedido_id === "string") return { pedido: data.pedido_id };
+    const mensajes: Record<string, string> = {
+      negocio_pausado: "Este local no está recibiendo pedidos por ahora.",
+      fuera_horario: "El local está cerrado y no recibe pedidos fuera de su horario.",
+      solo_retiro: "El local solo ofrece retiro. Cambia la forma de entrega e inténtalo de nuevo.",
+      stock_insuficiente: "Ya no hay suficiente stock para tu pedido. Ajusta las cantidades.",
+      producto_no_disponible: "Un producto de tu carrito ya no está disponible.",
+      montos_actualizados: "Cambió un precio, la tasa o la tarifa. Recarga el menú y revisa el total antes de confirmar.",
+      demasiados_pedidos: "Se recibieron muchos pedidos. Espera un momento e inténtalo de nuevo.",
+    };
+    return { error: mensajes[data?.error] ?? "No pudimos confirmar el pedido. Verifica los datos e inténtalo de nuevo." };
+  } catch {
+    return { error: "No pudimos confirmar el pedido. Inténtalo de nuevo." };
   }
 }

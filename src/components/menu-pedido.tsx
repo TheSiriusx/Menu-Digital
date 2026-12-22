@@ -2,16 +2,14 @@
 
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type TouchEvent } from "react";
 import { flushSync } from "react-dom";
-import { guardarPedidoWeb } from "@/app/[slug]/actions";
+import { confirmarPedidoMenu } from "@/app/[slug]/actions";
 import { Cantidad, Miniatura, ProductoCard } from "@/components/producto-card";
 import { LineaDeslizable } from "@/components/linea-deslizable";
 import { TabsCategorias } from "@/components/tabs-categorias";
 import {
   cantidadTotal,
-  construirMensaje,
   lineasDelCarrito,
   MAX_POR_PRODUCTO,
-  normalizarTelefono,
   totalUsd,
   urlWhatsApp,
   type DatosPedido,
@@ -81,6 +79,10 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
     notas: "",
   });
   const [enviando, setEnviando] = useState(false);
+  const intentoPedido = useRef<string | null>(null);
+  const [telefono, setTelefono] = useState("");
+  const [errorPedido, setErrorPedido] = useState("");
+  const [pedidoConfirmado, setPedidoConfirmado] = useState<string | null>(null);
 
   const categoriasConProductos = categorias.filter((c) => c.productos.length > 0);
   const todos = [...categoriasConProductos.flatMap((c) => c.productos), ...sinCategoria];
@@ -126,7 +128,6 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
   const total = totalUsd(lineas);
   const envio = datos.entrega === "domicilio" && delivery.modo === "tarifa" ? delivery.tarifa : null;
   const totalConEnvio = total + (envio ?? 0);
-  const puedePedir = normalizarTelefono(negocio.telefono_whatsapp) !== null;
   const varianteElegida = porId.get(opcion);
   const cantidadDisponible = MAX_POR_PRODUCTO - (carrito[opcion] ?? 0);
   const totalVariante = varianteElegida ? (Math.round(varianteElegida.precio_usd * 100) * cantidadOpcion) / 100 : null;
@@ -303,8 +304,8 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
 
   // Si se quita el último producto con el pedido abierto, se cierra solo.
   useEffect(() => {
-    if (lineas.length === 0) dialogo.current?.close();
-  }, [lineas.length]);
+    if (lineas.length === 0 && !pedidoConfirmado) dialogo.current?.close();
+  }, [lineas.length, pedidoConfirmado]);
 
   // El foco va al propio diálogo (no al primer botón), para que "Cerrar" no aparezca con aro.
   function abrirPedido() {
@@ -315,37 +316,38 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (enviando || !puedePedir) return;
-
-    // La ventana se abre YA, dentro del clic: si se abriera después de esperar al servidor, el navegador la
-    // bloquearía. Luego se le pone la dirección de WhatsApp.
-    const ventana = window.open("", "_blank");
+    if (enviando || lineas.length === 0) return;
+    intentoPedido.current ??= crypto.randomUUID();
+    setErrorPedido("");
     setEnviando(true);
-    // El carrito se guarda y el mensaje lleva solo el código corto. Si no se pudo (o tarda), va el bloque largo.
-    const codigo = await Promise.race([
-      guardarPedidoWeb(negocio.slug, lineas.map((l) => ({ producto: l.producto.id, cantidad: l.cantidad })), datos.entrega).catch(() => null),
-      new Promise<null>((listo) => setTimeout(() => listo(null), 6000)),
-    ]);
-    setEnviando(false);
-
-    const url = urlWhatsApp(negocio.telefono_whatsapp, construirMensaje(negocio, lineas, datos, codigo, delivery, nombres));
-    if (!url || ventana?.closed) {
-      ventana?.close();
-      return;
+    try {
+      const resultado = await confirmarPedidoMenu(
+        negocio.slug, intentoPedido.current,
+        lineas.map((l) => ({ producto: l.producto.id, cantidad: l.cantidad })),
+        datos, telefono, total, tasa, envio,
+      );
+      if ("error" in resultado) {
+        setErrorPedido(resultado.error);
+        return;
+      }
+      flushSync(() => {
+        setPedidoConfirmado(resultado.pedido.slice(0, 8).toUpperCase());
+        vaciarCarrito();
+      });
+      setQuitado(null);
+      setDatos({ nombre: "", entrega: "retiro", direccion: "", notas: "" });
+      setTelefono("");
+      intentoPedido.current = null;
+    } catch {
+      setErrorPedido("No pudimos confirmar el pedido. Inténtalo de nuevo.");
+    } finally {
+      setEnviando(false);
     }
-    if (ventana) {
-      ventana.opener = null;
-      ventana.location.href = url;
-    }
-
-    // WhatsApp recibe el mensaje preparado. Aquí no se puede saber si el cliente pulsa Enviar.
-    vaciarCarrito();
-    setQuitado(null);
-    setDatos({ nombre: "", entrega: "retiro", direccion: "", notas: "" });
-    dialogo.current?.close();
-
-    if (!ventana) window.location.href = url; // el navegador bloqueó la ventana nueva
   }
+
+  const whatsappConfirmado = pedidoConfirmado
+    ? urlWhatsApp(negocio.telefono_whatsapp, `Hola, acabo de confirmar el pedido #${pedidoConfirmado} en el menú de ${negocio.nombre}.`)
+    : null;
 
   function lista(productos: Producto[]) {
     const tarjetas = productos.flatMap<{ producto: Producto; grupo?: GrupoMenu }>((p) => {
@@ -528,8 +530,7 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
             {tasa > 0 && <p className="flex justify-between gap-2 pt-3 text-sm text-muted"><span>{etiquetaTasa}</span><span className="tabular-nums">{formatBs(tasa)} / $</span></p>}
             <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-borde pt-4"><span className="text-item">Total</span><span className="text-right"><span className="block text-total">{formatUsd(totalConEnvio)}</span>{tasa > 0 && <span className="text-caption text-muted">{formatBs(usdToBs(totalConEnvio, tasa))}</span>}</span></div>
             {datos.entrega === 'domicilio' && envio === null && <p className="mt-2 text-caption text-muted">El costo de delivery será confirmado por el local.</p>}
-            <button type="button" onClick={abrirPedido} className="mt-5 w-full rounded-xl bg-(--acento) px-4 py-4 text-control text-(--sobre-acento)">Continuar con WhatsApp</button>
-            <p className="mt-3 text-center text-caption text-muted">El negocio confirma por WhatsApp.</p>
+            <button type="button" onClick={abrirPedido} className="mt-5 w-full rounded-xl bg-(--acento) px-4 py-4 text-control text-(--sobre-acento)">Revisar pedido</button>
           </>
         )}
       </aside>
@@ -613,16 +614,28 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
 
       <dialog
         ref={dialogo}
-        onClose={() => setPedidoAbierto(false)}
+        onClose={() => { setPedidoAbierto(false); setPedidoConfirmado(null); }}
+        onCancel={(e) => { if (enviando) e.preventDefault(); }}
         tabIndex={-1}
         aria-label="Tu pedido"
         className="m-0 h-dvh max-h-none w-full max-w-none bg-background p-0 text-foreground outline-none backdrop:bg-black/40 sm:mx-auto sm:max-w-xl"
       >
-        <form onSubmit={enviar} className="flex h-full flex-col">
+        {pedidoConfirmado ? (
+          <div className="space-y-4 px-5 py-8">
+            <h2 className="text-title" role="status">Pedido recibido</h2>
+            <p className="text-base">Pedido <strong>#{pedidoConfirmado}</strong></p>
+            <p className="text-sm text-muted">Tu pedido quedó registrado. El local te contactará para confirmar los detalles.</p>
+            {whatsappConfirmado && <a href={whatsappConfirmado} target="_blank" rel="noopener noreferrer"
+              className="block rounded-xl bg-exito px-4 py-3 text-center text-control text-white">Abrir WhatsApp</a>}
+            <button type="button" onClick={() => dialogo.current?.close()}
+              className="w-full rounded-xl border border-borde px-4 py-3 text-control">Volver al menú</button>
+          </div>
+        ) : <form onSubmit={enviar} className="flex h-full flex-col">
           <div className="flex items-center gap-3.5 px-5 pt-6 pb-3">
             <button
               type="button"
               onClick={() => dialogo.current?.close()}
+              disabled={enviando}
               aria-label="Volver al menú"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde bg-card"
             >
@@ -691,6 +704,11 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
                   className={campo}
                 />
               </label>
+              <label className="block text-caption font-semibold">
+                Tu número de WhatsApp
+                <input type="tel" required autoComplete="tel" maxLength={25}
+                  value={telefono} onChange={(e) => setTelefono(e.target.value)} className={campo} />
+              </label>
 
               <fieldset>
                 <legend className="text-caption font-semibold">¿Cómo lo recibes?</legend>
@@ -748,28 +766,19 @@ export function MenuPedido({ negocio, etiquetaTasa, categorias, grupos, sinCateg
             </div>
 
             <p className="px-1 text-xs leading-relaxed text-muted">
-              Al enviar, se abrirá WhatsApp con tu pedido ya escrito para que {negocio.nombre} lo confirme.
+              Al confirmar, tu pedido aparecerá en el panel de {negocio.nombre}.
             </p>
           </div>
 
           <div className="border-t border-borde bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {quitado && pedidoAbierto && <div className="mb-3">{avisoQuitar}</div>}
-            {puedePedir ? (
-              <button
-                type="submit"
-                disabled={enviando}
-                className="flex w-full items-center justify-center gap-2.5 rounded-[14px] bg-exito p-[15px] text-control text-white disabled:opacity-70"
-              >
-                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.4 1.26 4.83L2 22l5.34-1.29a9.9 9.9 0 0 0 4.7 1.19h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2Zm5.8 14.1c-.24.68-1.4 1.3-1.94 1.38-.5.08-1.13.11-1.82-.11a16 16 0 0 1-1.66-.61c-2.93-1.27-4.84-4.2-4.99-4.4-.15-.19-1.2-1.6-1.2-3.05s.75-2.16 1.02-2.45c.26-.29.58-.36.77-.36h.55c.18 0 .42-.03.64.5.24.58.82 2 .89 2.15.08.15.13.32.02.51-.1.19-.15.31-.3.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.3.77 1.28 1.66 2.08 1.14 1.02 2.1 1.34 2.4 1.5.3.15.47.13.64-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.5.22.57.35.08.13.08.75-.16 1.43Z" /></svg>
-                {enviando ? "Abriendo WhatsApp…" : "Enviar pedido por WhatsApp"}
-              </button>
-            ) : (
-              <p className="rounded-[10px] bg-surface p-3 text-sm text-muted">
-                Este local todavía no tiene WhatsApp configurado para recibir pedidos.
-              </p>
-            )}
+            {errorPedido && <p role="alert" className="mb-2 text-sm text-foreground">{errorPedido}</p>}
+            <button type="submit" disabled={enviando}
+              className="w-full rounded-[14px] bg-(--acento) p-[15px] text-control text-(--sobre-acento) disabled:opacity-70">
+              {enviando ? "Confirmando…" : "Confirmar pedido"}
+            </button>
           </div>
-        </form>
+        </form>}
       </dialog>
     </>
   );
